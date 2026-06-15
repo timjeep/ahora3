@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-vue-next';
 
 export type BreadcrumbItem = {
     title: string;
-    href?: string;
+    href: NonNullable<InertiaLinkProps['href']>;
 };
 
 export type NavItem = {
@@ -12,5 +12,6 @@ export type NavItem = {
     icon?: LucideIcon;
     isActive?: boolean;
     routePattern?: string | string[];
+    permission?: string | string[];
     children?: NavItem[];
 };

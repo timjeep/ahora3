@@ -35,13 +35,39 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $uiMode = $request->session()->get('ui.mode') ?? 'contractor';
+
         return [
             ...parent::share($request),
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'info' => $request->session()->get('info'),
+                'message' => $request->session()->get('message'),
+            ],
+            'locale' => app()->getLocale(),
+            'fallbackLocale' => config('app.fallback_locale', 'en'),
+            'supported_locales' => config('app.supported_locales', ['en']),
+            'locale_names' => config('app.locale_names', ['en' => 'English']),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'permissions' => $user?->getPermissions() ?? [],
+            ],
+            'menu' => [
+                'mode' => $uiMode,
+                'roles' => $user?->menuRoles($uiMode),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'routeName' => $request->route()?->getName(),
+            'debug' => config('app.env') == 'local',
+            'google' => [
+                'maps' => [
+                    'key' => config('services.google.mapkey'),
+                    'mapId' => config('services.google.mapid'),
+                ],
+            ],
         ];
     }
 }

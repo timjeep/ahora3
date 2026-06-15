@@ -130,7 +130,7 @@ class UserController extends Controller
             'timezone' => ['required', 'string', 'max:100'],
             'units' => ['required', 'string', 'max:6'],
             'password' => $this->passwordRules(false),
-            'role_id' => ['nullable', 'string', 'max:255'],
+            'role_id' => ['required', 'string', 'exists:roles,id'],
         ]);
         $user = new User;
         $user->name = $request->name;
@@ -170,6 +170,7 @@ class UserController extends Controller
             'timezone' => ['required', 'string', 'max:100'],
             'units' => ['required', 'string', 'max:6'],
             'password' => $this->passwordRules(false),
+            'role_id' => ['required', 'string', 'exists:roles,id'],
         ]);
         $user->name = $request->name;
         $user->email = $request->email;

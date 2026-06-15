@@ -2,10 +2,17 @@
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import NotificationBell from '@/components/NotificationBell.vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
 
 withDefaults(
     defineProps<{
         breadcrumbs?: BreadcrumbItem[];
+        title?: string;
     }>(),
     {
         breadcrumbs: () => [],
@@ -22,6 +29,13 @@ withDefaults(
             <template v-if="breadcrumbs && breadcrumbs.length > 0">
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
+            <template v-if="title">
+                <h1 class="text-2xl font-bold">{{ title }}</h1>
+            </template>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+            <slot name="header" />
+            <NotificationBell v-if="user" />
         </div>
     </header>
 </template>

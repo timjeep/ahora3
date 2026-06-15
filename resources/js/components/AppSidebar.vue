@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { LayoutGrid, LayoutTemplate } from 'lucide-vue-next';
+import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import NavLogin from '@/components/NavLogin.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -13,183 +16,206 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { type NavItem } from '@/types';
-import adminRoutes from '@/routes/admin';
+import { prototype as reportBuilderPrototype } from '@/routes/report-builder';
+import type { NavItem } from '@/types';
 import policyRoutes from '@/routes/policies';
-import { Users, BookUser, HardHat, KeyRound, MapPin, Package, Binoculars, Hammer, Send, View, Handshake, Cookie, Eraser, Copyright, BookOpen, Folder, LayoutGrid, ListFilter, Route } from 'lucide-vue-next';
-import AppLogo from './AppLogo.vue';
+import { usePage } from '@inertiajs/vue3';
+import { Send, View, Handshake, Cookie, Eraser, Copyright, Users, BookUser, HardHat, MapPin, KeyRound, Toolbox, Hammer } from 'lucide-vue-next';
+import adminUser from '@/routes/admin/user';
+import adminRole from '@/routes/admin/role';
+import contractorRoutes from '@/routes/contractor';
+import clientRoutes from '@/routes/client';
+import userRoutes from '@/routes/user';
+import siteRoutes from '@/routes/site';
+import { computed } from 'vue';
+import { hasPermission } from '@/utils/permissions';
+import { trans } from 'laravel-vue-i18n';
 
-/*
-const companyNavItems: NavItem[] = [
+const adminNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: companyRoutes.dashboard.url(),
+        title: trans('nav.dashboard'),
+        href: dashboard(),
         icon: LayoutGrid,
-        routePattern: 'company.dashboard',
     },
     {
-        title: 'Organization',
-        href: companyRoutes.edit.url(),
-        icon: Drone,
-        routePattern: 'company.edit',
-    },
-    {
-        title: 'Users',
-        href: userRoutes.list.url(),
+        title: trans('nav.users'),
+        href: adminUser.list.url(),
         icon: Users,
         routePattern: 'user',
     },
     {
-        title: 'Sites',
+        title: trans('nav.roles'),
+        href: adminRole.list.url(),
+        icon: BookUser,
+        routePattern: 'role',
+    },
+    {
+        title: trans('nav.report_builder'),
+        href: reportBuilderPrototype.url(),
+        icon: LayoutTemplate,
+    },
+];
+
+const contractorNavItems: NavItem[] = [
+    {
+        title: trans('nav.dashboard'),
+        href: contractorRoutes.dashboard.url(),
+        icon: LayoutGrid,
+        routePattern: 'contractor.dashboard',
+        permission: 'contractor.dashboard.view',
+    },
+    {
+        title: trans('nav.organization'),
+        href: contractorRoutes.edit.url(),
+        icon: HardHat,
+        routePattern: 'contractor.edit',
+        permission: 'contractor.contractor.edit',
+    },
+    {
+        title: trans('nav.users'),
+        href: userRoutes.list.url(),
+        icon: Users,
+        routePattern: 'user',
+        permission: 'contractor.user.view',
+    },
+    {
+        title: trans('nav.sites'),
         href: siteRoutes.list.url(),
         icon: MapPin,
         routePattern: ['site', 'building'],
+        permission: 'contractor.site.view',
+    },/*
+    {
+        title: trans('nav.clients'),
+        href: contractorRoutes.client.list.url(),
+        icon: KeyRound,
+        routePattern: 'connection.client',
+        permission: 'contractor.client.view',
     },
     {
-        title: 'Projects',
-        href: companyRoutes.project.list.url(),
-        icon: Package,
-        routePattern: 'company.project',
-    },
-    {
-        title: 'Contractors',
-        href: companyRoutes.contractor.list.url(),
-        icon: HardHat,
-        routePattern: 'company.contractor',
-    },
-    {
-        title: 'Surveys',
-        href: surveyRoutes.list.url(),
-        icon: Binoculars,
-        routePattern: 'survey',
-    },
-    {
-        title: 'Jobs',
+        title: trans('nav.jobs'),
         href: jobRoutes.list.url(),
-        icon: Hammer,
+        icon: Toolbox,
         routePattern: 'job',
-    }
+        permission: 'contractor.job.view',
+    },
+    {
+        title: trans('nav.my_jobs'),
+        href: contractorRoutes.work.list.url(),
+        icon: Hammer,
+        routePattern: 'contractor.work',
+        permission: 'contractor.job.do',
+    },*/
 ];
 
 const clientNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: trans('nav.dashboard'),
         href: clientRoutes.dashboard.url(),
         icon: LayoutGrid,
         routePattern: 'client.dashboard',
+        permission: 'client.dashboard.view',
     },
     {
-        title: 'Organization',
+        title: trans('nav.organization'),
         href: clientRoutes.edit.url(),
         icon: KeyRound,
         routePattern: 'client.edit',
+        permission: 'client.client.edit',
     },
     {
-        title: 'Users',
+        title: trans('nav.users'),
         href: userRoutes.list.url(),
         icon: Users,
         routePattern: 'user',
+        permission: 'client.user.view',
     },
     {
-        title: 'Sites',
+        title: trans('nav.sites'),
         href: siteRoutes.list.url(),
         icon: MapPin,
         routePattern: ['site', 'building'],
-    },
-    {
-        title: 'Jobs',
-        href: jobRoutes.list.url(),
-        icon: Hammer,
-        routePattern: 'job',
+        permission: 'client.site.view',
     },
 ];
-*/
-const adminNavItems: NavItem[] = [
-    {
-        title: 'Users',
-        href: adminRoutes.user.list.url(),
-        icon: Users,
-        routePattern: 'admin.user',
-    },
-    {
-        title: 'Roles',
-        href: adminRoutes.role.list.url(),
-        icon: BookUser,
-        routePattern: 'admin.role',
-    },
-    {
-        title: 'Companies',
-        href: adminRoutes.company.list.url(),
-        icon: HardHat,
-        routePattern: 'admin.company',
-    },
-    {
-        title: 'Clients',
-        href: adminRoutes.client.list.url(),
-        icon: KeyRound,
-        routePattern: 'admin.client',
-    },
-    {
-        title: 'Traces',
-        href: adminRoutes.trace.list.url(),
-        icon: Route,
-        routePattern: ['admin.trace.*', 'admin.tracefilter.*'],
-        children: [
-            {
-                title: 'Traces',
-                href: adminRoutes.trace.list.url(),
-                icon: Route,
-                routePattern: 'admin.trace.*'
-            },
-            {
-                title: 'Trace Filters',
-                href: adminRoutes.tracefilter.list.url(),
-                icon: ListFilter,
-                routePattern: 'admin.tracefilter.*'
-            },
-        ]
-    },
-];
+
+const page = usePage();
+const user = page.props.auth.user;
+const debug = page.props.debug ?? false;
+
 const footerNavItems: NavItem[] = [
     {
-        title: 'Contact Us',
+        title: trans('nav.contact_us'),
         href: policyRoutes.contact.url(),
         icon: Send,
         routePattern: 'policy.contact',
     },
     {
-        title: 'Privacy Policy',
+        title: trans('nav.privacy_policy'),
         href: policyRoutes.privacy.url(),
         icon: View,
         routePattern: 'policy.privacy',
     },
     {
-        title: 'Terms of Service',
+        title: trans('nav.terms_of_service'),
         href: policyRoutes.terms.url(),
         icon: Handshake,
         routePattern: 'policy.terms',
     },
     {
-        title: 'Cookies Policy',
+        title: trans('nav.cookies_policy'),
         href: policyRoutes.cookies.url(),
         icon: Cookie,
         routePattern: 'policy.cookies',
     },
     {
-        title: 'Data Deletion Policy',
+        title: trans('nav.data_deletion_policy'),
         href: policyRoutes.dataDeletion.url(),
         icon: Eraser,
         routePattern: 'policy.dataDeletion',
     },
     {
-        title: `Copyright © ${new Date().getFullYear()}`,
+        title: trans('nav.copyright') + ` © ${new Date().getFullYear()}`,
         href: '#',
         icon: Copyright,
         routePattern: 'policy.copyright',
     },
 ];
 
-const navItems = adminNavItems;
+const authUser = computed(() => usePage().props.auth.user);
+const menuRoles = computed(() => (usePage().props as any).menu?.roles ?? []);
+const roleableName = computed<string>(() => {
+    console.log('menuRoles', menuRoles.value);
+    const activeRole = menuRoles.value.find((role: any) => role.active === true);
+    if (activeRole?.roleable_name) {
+        return activeRole.roleable_name;
+    }
+    return (usePage().props as any).menu?.roleable_name ?? 'Unknown';
+});
+const uiMode = computed<string>(() => (usePage().props as any).menu?.mode);
+console.log('roleableName', roleableName.value);
+function itemVisible(item: NavItem): boolean {
+    if (!item.permission) return true;
+    const perms = Array.isArray(item.permission) ? item.permission : [item.permission];
+    return perms.some((p) => hasPermission(p));
+}
+
+const modeNavItems: Record<string, NavItem[]> = {
+    admin: adminNavItems,
+    client: clientNavItems,
+    contractor: contractorNavItems,
+};
+
+const navItems = computed<NavItem[]>(() => {
+    // Skip permission checks when no user (e.g. login page) - NavMain is hidden anyway
+    if (debug) console.log('authUser', authUser.value);
+    if (!authUser.value) return [];
+    if (debug) console.log('uiMode', uiMode.value);
+    if (debug) console.log('modeNavItems', modeNavItems);
+    const baseItems = modeNavItems[uiMode.value] ?? [];
+    return baseItems.filter(itemVisible);
+});
+
 </script>
 
 <template>
@@ -207,12 +233,13 @@ const navItems = adminNavItems;
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="navItems" />
+            <NavMain v-if="usePage().props.auth.user" :items="navItems" :title="uiMode === 'admin' ? trans('nav.admin') : roleableName" />
         </SidebarContent>
 
         <SidebarFooter>
             <NavFooter :items="footerNavItems" />
-            <NavUser />
+            <NavUser v-if="user" />
+            <NavLogin v-else />
         </SidebarFooter>
     </Sidebar>
     <slot />

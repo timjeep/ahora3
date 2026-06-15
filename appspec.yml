@@ -2,17 +2,25 @@ version: 0.0
 os: linux
 files:
   - source: /
-    destination: /var/www/html/ahora3
+    destination: /var/www/html/tower
 hooks:
   AfterInstall:
     - location: after-install.sh
       timeout: 1800
       runas: ec2-user
+  #BeforeInstall:
+  #  - location: before-install.sh
+  #    timeout: 1800
+  #    runas: ec2-user
   ApplicationStart:
     - location: application-start.sh
       timeout: 1800
       runas: root
-  ApplicationStop:
-    - location: application-stop.sh
-      timeout: 1800
-      runas: root
+  #ApplicationStop:
+  #  - location: application-stop.sh
+  #    timeout: 1800
+  #    runas: root
+  #  ValidateService:
+  #  - location: validate-service.sh
+  #    timeout: 300
+  #    runas: root

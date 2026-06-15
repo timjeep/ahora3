@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
 trait PasswordValidationRules
@@ -9,17 +10,17 @@ trait PasswordValidationRules
     /**
      * Get the validation rules used to validate passwords.
      *
-     * @return array<int, \Illuminate\Contracts\Validation\Rule|array<mixed>|string>
+     * @return array<int, ValidationRule|array<mixed>|string>
      */
-    protected function passwordRules(): array
+    protected function passwordRules($required = true): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return [$required ? 'required' : 'nullable', 'string', Password::default(), 'confirmed'];
     }
 
     /**
      * Get the validation rules used to validate the current password.
      *
-     * @return array<int, \Illuminate\Contracts\Validation\Rule|array<mixed>|string>
+     * @return array<int, ValidationRule|array<mixed>|string>
      */
     protected function currentPasswordRules(): array
     {

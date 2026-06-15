@@ -2,6 +2,8 @@
   import { computed, ref, watch, onMounted, nextTick } from "vue";
   import axios from "axios";
   import VueSelect from "vue3-select-component";
+  import "vue3-select-component/styles";
+  import { trans } from "laravel-vue-i18n";
   /**
    * Props
    */
@@ -49,6 +51,9 @@
     labelIndex: { type: String, default: "name" },
     keyIndex: { type: String, default: "id" },
     valueIndex: { type: String, default: "id" },
+
+    /** If set, translate labels using trans(prefix + label). E.g. prefix="problem_types." with label "4PLY_blisters" → trans("problem_types.4PLY_blisters") */
+    labelTranslationPrefix: { type: String, default: "" },
   });
   
   const emit = defineEmits(["update:modelValue", "change"]);
@@ -104,6 +109,11 @@
     // This helps when user types before the fetch completes
     if (isAjax.value && menuOptions.value.length === 0 && allOptions.value.length > 0) {
       // Show all available options initially
+      menuOptions.value = [...allOptions.value];
+    }
+
+    // For static data mode: after selection we clear menuOptions; restore from allOptions when menu reopens
+    if (!isAjax.value && menuOptions.value.length === 0 && allOptions.value.length > 0) {
       menuOptions.value = [...allOptions.value];
     }
     
@@ -238,35 +248,48 @@ onMounted(async () => {
 
   
   /**
+   * Apply translation to label if labelTranslationPrefix is set.
+   * Uses trans(prefix + label); falls back to original label if translation returns the key.
+   */
+  function translateLabel(label) {
+    if (!props.labelTranslationPrefix || !label) return label;
+    const key = props.labelTranslationPrefix + label;
+    const translated = trans(key);
+    return translated !== key ? translated : label;
+  }
+
+  /**
    * Normalize whatever you have into { label, value, raw }
    * IMPORTANT: value MUST be non-null and unique, or you get "Canada selects Israel" bugs.
    */
   function toOption(raw, index) {
+    let label;
+
     if (props.dataType === "list") {
-      const label = String(raw ?? "");
-      return { label, value: raw, raw };
+      label = String(raw ?? "");
+      return { label: translateLabel(label), value: raw, raw };
     }
-  
+
     if (props.dataType === "array") {
       // Handle {key: 'Label'} format - key becomes value, property value becomes label
       if (raw && typeof raw === 'object') {
         const key = Object.keys(raw)[0];
-        const label = String(raw[key] ?? "");
-        return { label, value: key, raw };
+        label = String(raw[key] ?? "");
+        return { label: translateLabel(label), value: key, raw };
       }
       // Fallback for simple values
-      const label = String(raw ?? "");
-      return { label, value: index, raw };
+      label = String(raw ?? "");
+      return { label: translateLabel(label), value: index, raw };
     }
-  
+
     // model / object: use labelIndex + valueIndex (NOT hard-coded `id`)
-    const label = String(raw?.[props.labelIndex] ?? "");
+    label = String(raw?.[props.labelIndex] ?? "");
     const value = raw?.[props.valueIndex];
-  
+
     // If value is missing, this option is unsafe (will cause collisions)
     if (value === undefined || value === null) return null;
-  
-    return { label, value, raw };
+
+    return { label: translateLabel(label), value, raw };
   }
   
   function uniqByValue(options) {
@@ -652,20 +675,64 @@ const internalValue = computed({
     { immediate: false }
   );
   </script>
-  <style>
-    /* vue3-select-component: let Tailwind tokens control colors */
-.v-select,
-.v-select * {
-  color: inherit;
-}
+  <style scoped>
+    /**
+     * vue3-select-component reads fixed colors from :root (--vs-*).
+     * Redefine them here so the control + dropdown follow :root / .dark theme tokens.
+     * (Default teleport is off, so the menu stays under this wrapper and inherits.)
+     */
+    .smart-select-theme {
+      --vs-width: 100%;
+      --vs-min-height: 2.25rem;
+      --vs-padding: 0.25rem 0.5rem;
+      --vs-border: 1px solid var(--border);
+      --vs-border-radius: var(--radius);
+      --vs-font-size: 0.875rem;
+      --vs-line-height: 1.25rem;
+      --vs-font-weight: 400;
+      --vs-font-family: inherit;
+      --vs-text-color: var(--foreground);
+      --vs-placeholder-color: var(--muted-foreground);
+      --vs-background-color: transparent;
+      --vs-disabled-background-color: var(--muted);
+      --vs-outline-width: 3px;
+      --vs-outline-color: var(--ring);
+      --vs-menu-offset-top: 0.25rem;
+      --vs-menu-height: 15rem;
+      --vs-menu-border: 1px solid var(--border);
+      --vs-menu-background-color: var(--popover);
+      --vs-menu-box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --vs-menu-z-index: 50;
+      --vs-option-text-color: var(--foreground);
+      --vs-option-hover-text-color: var(--foreground);
+      --vs-option-focused-text-color: var(--accent-foreground);
+      --vs-option-focused-background-color: var(--accent);
+      --vs-option-selected-text-color: var(--accent-foreground);
+      --vs-option-selected-background-color: var(--accent);
+      --vs-option-disabled-text-color: var(--muted-foreground);
+      --vs-option-disabled-background-color: var(--muted);
+      --vs-option-background-color: var(--popover);
+      --vs-option-hover-background-color: var(--accent);
+      --vs-option-opacity-menu-open: 0.4;
+      --vs-multi-value-background-color: var(--secondary);
+      --vs-multi-value-label-text-color: var(--secondary-foreground);
+      --vs-multi-value-xmark-hover-color: var(--destructive-foreground);
+      --vs-multi-value-delete-hover-background-color: var(--destructive);
+      --vs-indicator-icon-color: var(--muted-foreground);
+      --vs-spinner-color: var(--foreground);
+    }
 
-.v-select .v-select__control {
-  background: transparent;
-}
+    .dark .smart-select-theme {
+      --vs-menu-box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+    }
 
+    .smart-select-theme :deep(.vue-select),
+    .smart-select-theme :deep(.vue-select *) {
+      color: inherit;
+    }
   </style>
   <template>
-    <div ref="selectContainerRef" class="w-full">
+    <div ref="selectContainerRef" class="smart-select-theme w-full">
       <VueSelect
         ref="vueSelectRef"
         :key="`select-${selectedValueLoaded}-${allOptions.length}`"

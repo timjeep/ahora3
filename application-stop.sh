@@ -1,4 +1,4 @@
 #!/bin/bash
-#cd /var/www/html/ahora3
+#cd /var/www/html/tower
 #sudo -uapache php artisan down
-#sudo systemctl stop drone-queue@1 drone-queue@2
+#sudo systemctl stop tower-queue@1 tower-queue@2

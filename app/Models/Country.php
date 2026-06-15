@@ -1,49 +1,29 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Country extends Model
 {
-    use SoftDeletes;
+    // Use string primary key (code) instead of numeric id
+    protected $primaryKey = 'code';
 
-    protected $fillable = [
-        'name',
-        'currency_id',
-    ];
+    // The primary key is not an incrementing integer
+    public $incrementing = false;
 
-    public static function getName($country_id){
-        return Country::where('id', $country_id)->pluck('name')->first();
-    }
-    
-    public function users()
-    {
-        return $this->belongsToMany(User::class);
-    }
+    // Primary key is a string
+    protected $keyType = 'string';
 
-/*    public function flag()
-    {
-        return $this->belongsTo(Media::class, 'flag_id');
-    }*/
-
-    public function taxRate()
-    {
-        return TaxRate::rate($this->id);
-    }
-
-    public function currency()
-    {
-        return $this->belongsTo(Currency::class);
-    }
+    protected $fillable = ['code', 'name', 'units', 'enabled'];
 
     public function sites()
     {
-        return $this->hasMany(Site::class);
+        return $this->hasMany(Site::class, 'country_code', 'code');
     }
 
-    public function customers()
+    public static function countrySelect(): array
     {
-        return $this->hasMany(Customer::class);
+        return Country::pluck('name', 'code')->toArray();
     }
 }

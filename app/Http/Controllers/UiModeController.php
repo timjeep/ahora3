@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
-use App\Models\Company;
+use App\Models\Contractor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class UiModeController extends Controller
 {
-    private function dashboard(Request $request)
+    private function dashboard(Request $request, $mode = null)
     {
         $user = $request->user();
 
@@ -37,7 +38,9 @@ class UiModeController extends Controller
 
                         return redirect()->route($mode.'.dashboard');
                     } else {
-                        return redirect()->route('welcome');
+                        Log::info('UiModeController::setUiMode - No assigned role found');
+
+                        return redirect()->route('home');
                     }
                 }
             }
@@ -46,32 +49,36 @@ class UiModeController extends Controller
 
     public function setDashboard(Request $request)
     {
-        // Someone trying to go to dashboard without any prefix (admin/company/client)
+        // Someone trying to go to dashboard without any prefix (admin/company/customer)
         return $this->dashboard($request);
     }
 
     public function setUiMode(Request $request)
     {
+        Log::info('UiModeController::setUiMode - Request', ['request' => $request->all()]);
         $validated = $request->validate([
-            'mode' => ['required', 'string', 'in:company,client,admin'],
+            'mode' => ['required', 'string', 'in:contractor,client,admin'],
             'roleableType' => [
                 'nullable',
                 'string',
                 function ($attribute, $value, $fail) {
                     if ($value !== null) {
                         $allowedTypes = [
-                            'company',
+                            'contractor',
                             'client',
-                            Company::class,
+                            Contractor::class,
                             Client::class,
                         ];
                         if (! in_array($value, $allowedTypes, true)) {
-                            $fail('The '.$attribute.' must be one of: company, client, or a valid model class name.');
+                            Log::info('UiModeController::setUiMode - Invalid roleableType', ['value' => $value, 'allowedTypes' => $allowedTypes]);
+                            $fail('The '.$attribute.' must be one of: contractor, client, or a valid model class name.');
+                        } else {
+                            Log::info('UiModeController::setUiMode - Valid roleableType', ['value' => $value]);
                         }
                     }
                 },
             ],
-            'roleableId' => ['nullable', 'string'],
+            'roleableId' => ['nullable', 'string', 'uuid'],
         ]);
 
         $mode = $validated['mode'];
@@ -81,8 +88,12 @@ class UiModeController extends Controller
 
         // Only super admins can enter "admin" mode.
         if ($mode === 'admin' && ! $user?->isSuperAdmin()) {
+            Log::info('UiModeController::setUiMode - Not super admin');
+
             return $this->dashboard($request, $mode);
         }
+
+        Log::info('UiModeController::setUiMode - Putting ui.mode into session', ['mode' => $mode, 'roleableType' => $roleableType, 'roleableId' => $roleableId]);
 
         $request->session()->put('ui.mode', $mode);
         $request->session()->put('current_roleable_type', $roleableType);
@@ -93,6 +104,8 @@ class UiModeController extends Controller
         $user->current_roleable_id = $roleableId;
         $user->timestamps = false;
         $user->save();
+
+        Log::info('UiModeController::setUiMode - Redirecting to '.$mode.'.dashboard');
 
         return redirect()->route($mode.'.dashboard');
     }

@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\PasswordValidationRules;
-use App\Models\Client;
 use App\Models\Company;
-use App\Models\Contractor;
+use App\Models\Customer;
 use App\Models\Invitation;
 use App\Models\Role;
 use App\Models\User;
@@ -43,10 +42,9 @@ class InvitationController extends Controller
 
         $validator = Validator::make($request->all(), [
             'email' => 'required|email|max:255',
-            'invitable_type' => 'required|in:company,client,contractor',
+            'invitable_type' => 'required|in:company,customer',
             'company_id' => 'nullable|exists:companies,id',
-            'client_id' => 'nullable|exists:clients,id',
-            'contractor_id' => 'nullable|exists:contractors,id',
+            'customer_id' => 'nullable|exists:customers,id',
             'super_role' => 'nullable|in:'.implode(',', array_keys(User::superRoles())),
         ]);
 
@@ -56,13 +54,9 @@ class InvitationController extends Controller
                 $invitable_type = Company::class;
                 $invitable_id = $request->company_id;
                 break;
-            case 'client':
-                $invitable_type = Client::class;
-                $invitable_id = $request->client_id;
-                break;
-            case 'contractor':
-                $invitable_type = Contractor::class;
-                $invitable_id = $request->contractor_id;
+            case 'customer':
+                $invitable_type = Customer::class;
+                $invitable_id = $request->customer_id;
                 break;
         }
 
@@ -79,14 +73,9 @@ class InvitationController extends Controller
                             $validator->errors()->add('email', 'This user is already a member of the selected company.');
                         }
                         break;
-                    case Client::class:
-                        if ($existingUser->belongsToClient($invitable_id)) {
-                            $validator->errors()->add('email', 'This user is already a member of the selected client.');
-                        }
-                        break;
-                    case Contractor::class:
-                        if ($existingUser->belongsToContractor($invitable_id)) {
-                            $validator->errors()->add('email', 'This user is already a member of the selected contractor.');
+                    case Customer::class:
+                        if ($existingUser->belongsToCustomer($invitable_id)) {
+                            $validator->errors()->add('email', 'This user is already a member of the selected customer.');
                         }
                         break;
                 }

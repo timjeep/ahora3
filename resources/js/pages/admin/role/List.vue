@@ -1,5 +1,5 @@
 <template>
-    <AppLayout title="Companies">
+    <AppLayout title="Roles">
         <template #header>
             <Button type="button" @click="addRole" variant="add" size="sm"><CirclePlus class="mr-1" />Add Role</Button>
         </template>
@@ -58,7 +58,7 @@
             <DataDisplay
                 ref="dataRoleRef"
                 :mode="filterForm.userMode"
-                :pagination="{ enabled: true, per_page: filterForm.perPage, current_page: currentPage }"
+                :pagination="{ enabled: true, perPage: filterForm.perPage, currentPage: currentPage }"
                 :infinite-scroll="{ enabled: false }"
                 :loading="loading"
                 :ajax="{
@@ -135,19 +135,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import AppLayout from '@/layouts/AppLayout.vue';
-import adminRole from '@/routes/admin/role';
+import { CirclePlus, BookUser, MoveUp, MoveDown } from "lucide-vue-next";
+import { ref, onMounted, watch, computed } from 'vue';
+
+import DataDisplay from '@/components/DataDisplay.vue';
 import Button from '@/components/ui/button/Button.vue';
 import Card from '@/components/ui/card/Card.vue';
 import CardTitle from '@/components/ui/card/CardTitle.vue';
 import TextInput from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import SelectDropdown from '@/components/ui/select/SelectDropdown.vue';
-import DataDisplay from '@/components/DataDisplay.vue';
-import { CirclePlus, BookUser, MoveUp, MoveDown } from "lucide-vue-next";
+import AppLayout from '@/layouts/AppLayout.vue';
+import adminRole from '@/routes/admin/role';
+
 
 // Type for role list items
 interface RoleListItem {

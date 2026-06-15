@@ -1,8 +1,10 @@
 <script setup>
-    import { ref, computed, onMounted, watch, nextTick, onUnmounted } from 'vue';
     import { usePage } from '@inertiajs/vue3';
-    import Button from '@/components/ui/button/Button.vue';
+    import { trans } from 'laravel-vue-i18n';
     import { ChevronLeft, ChevronRight, Grid3X3, List, Loader2, RefreshCw, Map, Calendar, Clock } from 'lucide-vue-next';
+    import { ref, computed, onMounted, watch, nextTick, onUnmounted } from 'vue';
+
+    import Button from '@/components/ui/button/Button.vue';
     
     const page = usePage();
     
@@ -51,8 +53,8 @@
         type: Object,
         default: () => ({
           enabled: false,
-          per_page: 10,
-          current_page: 1
+          perPage: 10,
+          currentPage: 1
         })
       },
       
@@ -108,7 +110,7 @@
     ]);
     
     // Local state
-    const currentPage = ref(props.pagination.current_page ?? props.pagination.currentPage ?? 1);
+    const currentPage = ref(props.pagination.currentPage);
     const observer = ref(null);
     const dataItems = ref([]);
     const isLoading = ref(false);
@@ -149,9 +151,8 @@
     const paginatedItems = computed(() => {
       if (!props.pagination.enabled || props.ajax.enabled) return dataItems.value;
       
-      const perPage = props.pagination.per_page ?? props.pagination.perPage ?? 10;
-      const start = (currentPage.value - 1) * perPage;
-      const end = start + perPage;
+      const start = (currentPage.value - 1) * props.pagination.perPage;
+      const end = start + props.pagination.perPage;
       return dataItems.value.slice(start, end);
     });
     
@@ -165,8 +166,7 @@
     
     const totalPages = computed(() => {
       if (!props.pagination.enabled) return 1;
-      const perPage = props.pagination.per_page ?? props.pagination.perPage ?? 10;
-      return Math.ceil(effectiveTotalItems.value / perPage);
+      return Math.ceil(effectiveTotalItems.value / props.pagination.perPage);
     });
     
     const hasNextPage = computed(() => {
@@ -282,7 +282,7 @@
       const requestParams = {
         ...props.ajax.params,
         page: page,
-        per_page: props.pagination.enabled ? (props.pagination.per_page ?? props.pagination.perPage) : undefined
+        per_page: props.pagination.enabled ? props.pagination.perPage : undefined
       };
       
       const requestSignature = JSON.stringify({
@@ -323,16 +323,24 @@
         
         // For GET requests, append query parameters to URL
         if (props.ajax.method === 'GET' && Object.keys(requestParams).length > 0) {
-          const queryString = new URLSearchParams(requestParams).toString();
-          url = `${url}?${queryString}`;
+          const filteredParams = Object.fromEntries(
+            Object.entries(requestParams).filter(([_, v]) => v != null)
+          );
+          const queryString = new URLSearchParams(filteredParams).toString();
+          if (queryString) {
+            url = `${url}?${queryString}`;
+          }
         }
         
         const response = await fetch(url, {
           method: props.ajax.method,
           headers: {
             'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
             ...props.ajax.headers
           },
+          credentials: 'same-origin',
           body: props.ajax.method !== 'GET' ? JSON.stringify(requestParams) : undefined,
           signal: abortController.signal
         });
@@ -341,7 +349,18 @@
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         
-        let data = await response.json();
+        const contentType = response.headers.get('content-type') || '';
+        let data;
+        if (contentType.includes('application/json')) {
+          data = await response.json();
+        } else {
+          const text = await response.text();
+          const hint =
+            text.startsWith('<!DOCTYPE') || text.startsWith('<html')
+              ? 'Server returned HTML instead of JSON (often a redirect to login, failed validation without JSON, or proxy routing).'
+              : text.slice(0, 200);
+          throw new Error(hint);
+        }
         
         // Transform response if custom function provided
         if (props.ajax.transformResponse) {
@@ -406,8 +425,7 @@
     
     const loadMoreData = () => {
       if (props.ajax.enabled && props.infiniteScroll.enabled) {
-        const perPage = props.pagination.per_page ?? props.pagination.perPage ?? 10;
-        const nextPage = Math.ceil(dataItems.value.length / perPage) + 1;
+        const nextPage = Math.ceil(dataItems.value.length / props.pagination.perPage) + 1;
         loadData(nextPage, true);
       }
     };
@@ -447,7 +465,7 @@
     };
     
     // Watchers
-    watch(() => (props.pagination.current_page ?? props.pagination.currentPage), (newPage) => {
+    watch(() => props.pagination.currentPage, (newPage) => {
       currentPage.value = newPage;
       if (props.ajax.enabled) {
         loadData(newPage, false);
@@ -519,7 +537,7 @@
     </script>
     
     <template>
-      <div :class="['data-display', containerClass]">
+      <div :class="['w-full', containerClass]">
         <!-- Header with mode toggle and pagination info -->
         <div class="flex items-center justify-between mb-4">
           <!-- Mode toggle -->
@@ -563,7 +581,7 @@
         <!-- Error state -->
         <div v-if="error" class="text-center py-8 text-red-500">
           <div class="mb-4">
-            <p class="text-lg font-medium">Error loading data</p>
+            <p class="text-lg font-medium">{{ trans('common.error_loading_data') }}</p>
             <p class="text-sm">{{ error }}</p>
           </div>
           <Button variant="outline" @click="refreshData">
@@ -577,7 +595,7 @@
           <div v-if="loading || isLoading" class="absolute inset-0 bg-white/80 dark:bg-gray-900/80 flex justify-center items-center z-10 rounded-lg">
             <div class="flex items-center">
               <Loader2 class="w-6 h-6 animate-spin mr-2" />
-              <span>Loading...</span>
+              <span>{{ trans('common.loading') }}</span>
             </div>
           </div>
     
@@ -615,7 +633,7 @@
             <div
               v-for="(item, index) in paginatedItems"
               :key="index"
-              :class="['list-item p-2 border rounded-lg  hover:shadow-md cursor-pointer transition-colors', itemClass]"
+              :class="['p-2 border rounded-lg hover:border-gray-300 hover:shadow-md cursor-pointer transition-colors', itemClass]"
               @click="handleItemClick(item, index)"
             >
               <slot name="list-item" :item="item" :index="index">
@@ -630,7 +648,7 @@
             <div
               v-for="(item, index) in paginatedItems"
               :key="index"
-              :class="['tile-item w-48 p-3 border rounded-lg hover:shadow-md cursor-pointer transition-all', itemClass]"
+              :class="['w-48 p-3 border rounded-lg hover:border-gray-300 hover:shadow-md cursor-pointer transition-all', itemClass]"
               @click="handleItemClick(item, index)"
             >
               <slot name="tile-item" :item="item" :index="index">
@@ -794,24 +812,4 @@
         </div>
       </div>
     </template>
-    
-    <style scoped lang="postcss">
-    @reference "tailwindcss";
-    
-    .data-display {
-      @apply w-full;
-    }
-    
-    .list-item:hover, .tile-item:hover {
-      @apply border-gray-300;
-      @apply cursor-pointer;
-      @apply shadow-md;
-    }
-    
-    /* Remove default list styling */
-    .list-item {
-      list-style: none;
-      list-style-type: none;
-    }
-    </style>
     

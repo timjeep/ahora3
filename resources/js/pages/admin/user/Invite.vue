@@ -13,7 +13,7 @@
                     </div>
 
                     <div>
-                        <InputLabel for="invitable_type">Invitable Type</InputLabel>
+                        <InputLabel for="invitable_type">Organization Type</InputLabel>
                         <SelectHorizontal id="invitable_type" v-model="form.invitable_type" :options="invitableTypes" class="mt-1 block w-full" required autocomplete="false" />
                         <InputError class="mt-2" :message="form.errors.invitable_type" />
                     </div>
@@ -23,13 +23,6 @@
                         <SmartSelect id="super_role" v-model="form.super_role" dataType="model" labelIndex="name" valueIndex="value" :data="superRoles" class="mt-1 block w-full" required placeholder="Super Role" autocomplete="false" />
                         <InputError class="mt-2" :message="form.errors.super_role" />
                     </div>
-                    <!-- Company Selection -->
-                    <div v-if="form.invitable_type === 'company'">
-                        <InputLabel for="company_id">Company</InputLabel>
-                        <SmartSelect id="company_id" v-model="form.company_id" dataType="model" labelIndex="name" :endpoint="adminSelect.company.url()" class="mt-1 block w-full" required placeholder="Company" autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.company_id" />
-                    </div>
-
                     <!-- Client Selection -->
                     <div v-if="form.invitable_type === 'client'">
                         <InputLabel for="client_id">Client</InputLabel>
@@ -69,20 +62,19 @@
 
 <script setup>
 import { useForm, router } from '@inertiajs/vue3';
+import { SkipBack, Send } from 'lucide-vue-next';
 import { computed, onMounted } from 'vue';
-import AppLayout from '@/layouts/AppLayout.vue';
+
 import InputError from '@/components/InputError.vue';
-import InputLabel from '@/components/ui/label/Label.vue';
-import SelectDropdown from '@/components/ui/select/SelectDropdown.vue';
 import { Button } from '@/components/ui/button';
 import TextInput from '@/components/ui/input/Input.vue';
-import Checkbox from '@/components/ui/checkbox/Checkbox.vue';
-import adminSelect from '@/routes/admin/select';
-import SmartSelect from '@/components/ui/select/SmartSelect.vue';
-import invitation from '@/routes/admin/invitation';
+import InputLabel from '@/components/ui/label/Label.vue';
 import SelectHorizontal from '@/components/ui/select/SelectHorizontal.vue';
+import SmartSelect from '@/components/ui/select/SmartSelect.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import invitation from '@/routes/admin/invitation';
+import adminSelect from '@/routes/admin/select';
 import adminUser from '@/routes/admin/user';
-import { SkipBack, Send } from 'lucide-vue-next';
 
 const props = defineProps({
     roles: Array,
@@ -92,8 +84,7 @@ const props = defineProps({
 
 const form = useForm({
     email: '',
-    invitable_type: 'company',
-    company_id: '',
+    invitable_type: 'client',
     client_id: '',
     contractor_id: '',
     role_id: '',
@@ -101,9 +92,8 @@ const form = useForm({
 
 const invitableTypes = [
     { label: 'Super', value: 'super' },
-    { label: 'Company', value: 'company' },
-    { label: 'Client', value: 'client' },
     { label: 'Contractor', value: 'contractor' },
+    { label: 'Client', value: 'client' },
 ];
 
 const filteredRoles = computed(() => {

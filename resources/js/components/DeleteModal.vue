@@ -1,8 +1,11 @@
 <script setup>
-    import { ref, onMounted } from "vue";
+    import { trans } from 'laravel-vue-i18n';
+    import { Trash2, SkipBack } from "lucide-vue-next";
+    import { computed, ref, onMounted } from "vue";
+
     import Modal from '@/components/Modal.vue';
     import Button from '@/components/ui/button/Button.vue';
-    import { Trash2, SkipBack } from "lucide-vue-next";
+
     
     const emit = defineEmits(['close','delete']);
     
@@ -31,6 +34,18 @@
             type: String,
             default: '',
         },
+        cancelText: {
+            type: String,
+            default: '',
+        },
+        deleteText: {
+            type: String,
+            default: '',
+        },
+        confirmText: {
+            type: String,
+            default: '',
+        },
     });
     const current_item_id = ref(null);
     const current_item_type= ref('item');
@@ -50,6 +65,22 @@
         emit('delete',current_item_type.value,current_item_id.value);
         close();
     }
+    const confirmationText = computed(() => {
+        if (props.confirmText) {
+            return props.confirmText;
+        }
+
+        return trans('common.delete_confirmation', {
+            type: current_item_type.value,
+            name: current_name.value ? `"${current_name.value}"` : '',
+        }).trim();
+    });
+    const cancelLabel = computed(() => {
+        return props.cancelText || trans('common.cancel');
+    });
+    const deleteLabel = computed(() => {
+        return props.deleteText || trans('common.delete');
+    });
     onMounted(() => {
         current_item_id.value = props.item_id;
         current_item_type.value = props.item_type;
@@ -66,16 +97,16 @@
                 </div>
     
                 <div class="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                    Are you sure you want to delete this {{ current_item_type }} <span v-if="current_name">"<span class="font-bold">{{ current_name }}</span>"</span>
+                    {{ confirmationText }}
                 </div>
             </div>
     
             <div class="flex flex-row justify-end px-6 py-2 bg-gray-100 dark:bg-gray-700 text-end">
                 <Button variant="cancel" @click.prevent="close()" type="button" class="mr-2">
-                    <SkipBack class="mr-1" />Cancel
+                    <SkipBack class="mr-1" />{{ cancelLabel }}
                 </Button>
                 <Button variant="delete" @click.prevent="deleteItem()" type="button">
-                    <Trash2 class="mr-1" />Delete
+                    <Trash2 class="mr-1" />{{ deleteLabel }}
                 </Button>
             </div>
         </Modal>

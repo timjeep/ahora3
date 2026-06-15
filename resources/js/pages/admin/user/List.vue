@@ -59,7 +59,7 @@
             <DataDisplay
                 ref="dataUserRef"
                 :mode="filterForm.userMode"
-                :pagination="{ enabled: true, per_page: filterForm.perPage, current_page: currentPage }"
+                :pagination="{ enabled: true, perPage: filterForm.perPage, currentPage: currentPage }"
                 :infinite-scroll="{ enabled: false }"
                 :loading="loading"
                 :ajax="{
@@ -136,9 +136,9 @@
                             <img v-if="item.avatar" :src="item.avatar" class="w-32 h-32 p-2 bg-gray-100 dark:bg-gray-900 rounded-lg" />
                             <User v-else class="w-32 h-32 p-2 bg-gray-100 dark:bg-gray-900 rounded-lg" />
                         </div>
-                        <div class="flex items-center justify-center space-y-0 text-sm text-gray-700 dark:text-gray-300 mt-1">
-                            <div class="flex items-center space-x-2">
-                                <span>{{ item.email || 'Unknown' }}</span>
+                        <div class="flex items-center justify-center space-y-0 text-sm text-gray-700 dark:text-gray-300 mt-1 min-w-0">
+                            <div class="flex items-center space-x-2 min-w-0 max-w-full">
+                                <span class="truncate" :title="item.email || 'Unknown'">{{ item.email || 'Unknown' }}</span>
                             </div>
                         </div>
                      </div>
@@ -149,21 +149,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
-import adminUser from '@/routes/admin/user';
-import Card from '@/components/ui/card/Card.vue';
-import CardTitle from '@/components/ui/card/CardTitle.vue';
-import CardContent from '@/components/ui/card/CardContent.vue';
+import { CirclePlus, User, Send, MoveUp, MoveDown } from "lucide-vue-next";
+import { ref, onMounted, watch, computed } from 'vue';
+
+import DataDisplay from '@/components/DataDisplay.vue';
 import Button from '@/components/ui/button/Button.vue';
+import Card from '@/components/ui/card/Card.vue';
+import CardContent from '@/components/ui/card/CardContent.vue';
+import CardTitle from '@/components/ui/card/CardTitle.vue';
 import TextInput from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import SelectDropdown from '@/components/ui/select/SelectDropdown.vue';
-import DataDisplay from '@/components/DataDisplay.vue';
-import { CirclePlus, User, Send, MoveUp, MoveDown } from "lucide-vue-next";
-import type { User as UserType } from '@/types';
+import AppLayout from '@/layouts/AppLayout.vue';
 import invitation from '@/routes/admin/invitation';
+import adminUser from '@/routes/admin/user';
+import type { User as UserType } from '@/types';
 
 // Extend User type for the list items
 interface UserListItem extends UserType {

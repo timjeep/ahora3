@@ -1,24 +1,24 @@
 <script setup>
     import { useForm, usePage, router, Head } from "@inertiajs/vue3";
+    import axios from 'axios';
+    import { Save, Trash2, SkipBack, Plus, X } from "lucide-vue-next";
     import { onMounted, ref, computed, watch } from "vue";
-    import AppLayout from '@/layouts/AppLayout.vue';
-    import adminRole from '@/routes/admin/role';
-    import Button from '@/components/ui/button/Button.vue';
+
+    import DeleteModal from "@/components/DeleteModal.vue";
     import InputError from '@/components/InputError.vue';
-    import InputLabel from '@/components/ui/label/Label.vue';
-    import TextInput from '@/components/ui/input/Input.vue';
+    import Button from '@/components/ui/button/Button.vue';
     import Card from "@/components/ui/card/Card.vue";
     import CardTitle from "@/components/ui/card/CardTitle.vue";
-    import DeleteModal from "@/components/DeleteModal.vue";
-    import { Save, Trash2, SkipBack, Plus, X } from "lucide-vue-next";
+    import TextInput from '@/components/ui/input/Input.vue';
+    import InputLabel from '@/components/ui/label/Label.vue';
     import SmartSelect from '@/components/ui/select/SmartSelect.vue';
-    import axios from 'axios';
+    import AppLayout from '@/layouts/AppLayout.vue';
+    import adminRole from '@/routes/admin/role';
     import adminSelect from '@/routes/admin/select';
     
     const props = defineProps({
         role: Object,
         availablePermissions: Object,
-        permissionStrings: Object,
     });
     
     const page = usePage();
@@ -27,14 +27,12 @@
         name: "",
         slug: "",
         permissions: [],
-        company_id: null,
-        company: null,  // For Multiselect display
     });
     
     // Group permissions by type -> category
     // Supports both:
     // - flat: { "user.view": "View Users", ... }
-    // - typed: { admin: { "user.view": "View Users" }, company: { ... }, ... }
+    // - typed: { admin: { "user.view": "View Users" }, ... }
     const permissionGroupsByType = computed(() => {
         const available = props.availablePermissions || {};
         const entries = Object.entries(available);
@@ -61,7 +59,7 @@
         return out;
     });
 
-    const permissionTypeOrder = ['admin', 'company', 'contractor', 'client', 'all'];
+    const permissionTypeOrder = ['admin', 'contractor', 'client', 'all'];
     const permissionTypes = computed(() => {
         const keys = Object.keys(permissionGroupsByType.value || {});
         const ordered = permissionTypeOrder.filter((k) => keys.includes(k));
@@ -72,7 +70,6 @@
     const typeLabel = (type) => {
         const labels = {
             admin: 'Admin',
-            company: 'Company',
             contractor: 'Contractor',
             client: 'Client',
             all: 'Permissions',
@@ -136,26 +133,7 @@
         }
     };
     
-    // Company search
-    const isCompanyLoading = ref(false);
-    const companyOptions = ref([]);
-    
-    function companySearch(search) {
-        isCompanyLoading.value = true;
-        axios.get(adminSelect.company.url() + '?search=' + search.toString())
-            .then(response => {
-                if (response.data) {
-                    companyOptions.value = response.data;
-                }
-                isCompanyLoading.value = false;
-            })
-            .catch(error => {
-                console.error('Company search error:', error);
-                isCompanyLoading.value = false;
-            });
-    }
-    
-    // Load companies and role data on mount
+    // Load role data on mount
     onMounted(() => {
         if (props.role) {
             Object.assign(roleForm, props.role);
@@ -163,11 +141,7 @@
             if (!roleForm.permissions) {
                 roleForm.permissions = [];
             }
-            // Set company object for Multiselect if company_id exists
-            if (props.role.company) {
-                roleForm.company = props.role.company;
-            }
-            // Infer permission type from slug prefix (e.g. "company-manager" -> company)
+            // Infer permission type from slug prefix (e.g. "contractor-manager" -> admin)
             if (props.role.slug && permissionTypes.value.length) {
                 const prefix = props.role.slug.split('-')[0];
                 if (permissionTypes.value.includes(prefix)) {
@@ -175,14 +149,8 @@
                 }
             }
         }
-        companySearch('');
     });
     
-    // Watch company selection to update company_id
-    watch(() => roleForm.company, (newCompany) => {
-        roleForm.company_id = newCompany ? newCompany.id : null;
-    });
-
     // Auto-generate slug from permission type + slugified name: <type>-<name-slug>
     watch(
         () => [roleForm.name, activePermissionType.value],
@@ -299,22 +267,6 @@
                                 </div>
                                 
                                 <InputError class="mt-2" :message="roleForm.errors.permissions" />
-                            </div>
-    
-                            <div class="pt-2 mr-2">
-                                <InputLabel for="company">Company (Optional)</InputLabel>
-                                <div class="text-xs text-muted-foreground mb-1">Leave blank for global role, or select a company for company-specific role</div>
-                                <SmartSelect 
-                                    v-model="roleForm.company_id" 
-                                    id="company" 
-                                    label="name" 
-                                    track-by="id" 
-                                    placeholder="Search companies..." 
-                                    dataType="model"
-                                    :endpoint="adminSelect.company.url()"
-                                    class="block w-full mt-1">
-                                </SmartSelect>
-                                <InputError class="mt-2" :message="roleForm.errors.company_id" />
                             </div>
                         </Card>
     

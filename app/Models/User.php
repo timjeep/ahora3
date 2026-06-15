@@ -2,261 +2,201 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Laravel\Jetstream\HasProfilePhoto;
-use Laravel\Jetstream\HasTeams;
-use Laravel\Sanctum\HasApiTokens;
-use Spatie\Permission\Traits\HasRoles;
-use Spatie\Permission\Traits\HasPermissions;
-use Illuminate\Support\Facades\Auth;
 
+#[Fillable(['name', 'email', 'password', 'units', 'country_code', 'timezone'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
-    use HasApiTokens;
-    use HasFactory;
-    use HasProfilePhoto;
-    use HasTeams;
-    use Notifiable;
-    use TwoFactorAuthenticatable;
-    use HasRoles;
-    use HasPermissions;
-    use SoftDeletes;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, HasUuids, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
-    public static $companyRoles = [
-        'Admin', 'Manager', 'Consultant', 'Crew',
-    ];
+    public $incrementing = false;
 
-    public static $companyPermissions = [
-        'analytic',
-        'antenna',
-
-        'client',
-        'currency',
-        'dashboard',
-        'info',
-        'job',
-        'microwave',
-        'quote',
-        'site',
-        'task',
-        'user',
-        'vehicle',
-        'work',
-        'notification',
-    ];
-
-    public static $readwrite = ['read','write'];
-
-    public static $clientRoles = ['Client'];
-
-    public static $clientPermissions = [
-        'info',
-        'dashboard',
-        'user',
-        'site',
-        'report',
-        'job',
-        'quote',
-        'notification',
+    public static $unitSelect = [
+        'metric' => 'Metric',
+        'sae' => 'SAE',
     ];
 
     /**
-     * The attributes that are mass assignable.
+     * Get the attributes that should be cast.
      *
-     * @var string[]
+     * @return array<string, string>
      */
-    protected $fillable = [
-        'name', 'email', 'password',
-    ];
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-        'two_factor_recovery_codes',
-        'two_factor_secret',
-    ];
-
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array
-     */
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-    ];
-
-    /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array
-     */
-    protected $appends = [
-        'profile_photo_url',
-    ];
-
-    public function firstLast(){
-        // dummy, leave it
-    }
-
-    public static function myUsers(){
-        return User::whereRelation('companies','company_id',config('company.id'))->get();
-    }
-
-    public function getCustomerRoleNames(){
-        $names = [];
-        foreach($this->getRoleNames()->toArray() as $name){
-            if(!strncasecmp($name, 'Client ',7)){
-                $names[] = substr($name,7);
-            }
-        }
-        return $names;
-    }
-
-    public function getCompanyRoleNames(){
-        $names = [];
-        foreach($this->getRoleNames()->toArray() as $name){
-            if(!strncasecmp($name, 'Company ',8)){
-                $names[] = substr($name,8);
-            }
-        }
-        return $names;
-    }
-
-    public function companyNames()
+    protected function casts(): array
     {
-        $names = [];
-        foreach($this->companies as $company){
-            $names[] = $company->name;
-        }
-        return $names;
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
+        ];
     }
 
-    public function customerNames()
-    {
-        $names = [];
-        foreach($this->customers as $customer){
-            $names[] = $customer->name;
-        }
-        return $names;
-    }
+    const SUPERNONE = 'none';
 
-    public function apiRoles($prefix)
-    {
-        $roles = [];
-        foreach($this->roles as $role)
-        {
-            $name = $role->name;
-            foreach(['Company','Client'] as $prefix){
-                if(strncasecmp($prefix,$name,strlen($prefix))==0){
-                    $roles[]=Str::slug(substr($name,strlen($prefix)+1));
-                }
-            }
-        }
-        return $roles;
-    }
+    const SUPERADMIN = 'super-admin';
 
-    public function isSubscribed($notification_type)
+    public function getPermissions()
     {
-        return (UserSubscribed::where('user_id',$this->id)->where('notification_type',$notification_type)->first() != null);
-    }
-
-    public static function subscribed($notification_type)
-    {
-        return UserSubscribed::where('notification_type',$notification_type)->pluck('user_id')->toArray();
-    }
-
-    public function syncSubscriptions($notification_types)
-    {
-        UserSubscribed::syncSubscriptions($this->id,$notification_types);
-    }
-
-    public function subscriptions()
-    {
-        return UserSubscribed::where('user_id',$this->id)->pluck('notification_type')->toArray();
-    }
-
-    public function apiPermissions($prefix)
-    {
-        $permissions = [];
-        foreach($this->getAllPermissions() as $permission)
-        {
-            foreach(['Company','Client'] as $prefix){
-                $name = $permission->name;
-                if(strncasecmp($prefix,$name,strlen($prefix))==0){
-                    $permissions[]=Str::slug(substr($name,strlen($prefix)+1));
-                }
-            }
-        }
-        return $permissions;
-    }
-
-    public function apiSubscriptions()
-    {
-        $subscriptions = [];
-        foreach($this->subscriptions() as $notification_type){
-            $subscriptions[$notification_type] = Notification::$notificationStrings[$notification_type];
-        }
-        return $subscriptions;
-    }
-
-    public function isCompanyEmployee($company_id=null)
-    {
-        if(!$company_id){
-            $company_id = config('company.id');
-        }
-        return in_array($company_id, $this->companies->pluck('id')->toArray());
-    }
-
-    public function isCustomerEmployee($customer_id=null)
-    {
-        if(!$customer_id){
-            $customer_id = config('customer.id');
-        }
-        return in_array($customer_id, $this->customers->pluck('id')->toArray());
-    }
-
-    public function notifications()
-    {
-        return $this->belongsToMany(Notification::class);
-    }
-
-    public function companies()
-    {
-        return $this->belongsToMany(Company::class);
-    }
-
-    public function customers()
-    {
-        return $this->belongsToMany(Customer::class);
-    }
-
-    public function jobs()
-    {
-        return $this->belongsToMany(Job::class);
-    }
-
-    public function apiUserInfo($prefix='Company',$brief=false)
-    {
-        if($brief){
-            return ['id'=>$this->id, 'email'=>$this->email, 'name'=>$this->name, 'you'=>($this->id == Auth::id())];
+        if ($this->super_role == User::SUPERADMIN) {
+            return Role::allPermissions();
         } else {
-            $customers = [];
-            foreach($this->customers as $customer){
-                $customers[] = $customer->apiCustomerInfo(true);
-            }
-            return ['id'=>$this->id, 'email'=>$this->email,'name'=>$this->name,'you'=>($this->id == Auth::id()),'roles'=>$this->apiRoles($prefix),'permissions'=>$this->apiPermissions($prefix),'subscriptions'=>$this->apiSubscriptions(),'customers'=>$customers];
+            $role = $this->currentRole();
+
+            return $role?->permissions ?? [];
         }
+    }
+
+    public function isSuperAdmin()
+    {
+        return $this->super_role == 'super-admin';
+    }
+
+    public function hasPermission($permission)
+    {
+        // Super admins have all permissions
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return true;
+        $role = $this->currentRole();
+
+        if (! $role) {
+            return false;
+        }
+
+        return $role->hasPermission($permission);
+    }
+
+    public function checkPermission($permission)
+    {
+        if (! $this->hasPermission($permission)) {
+            abort(401);
+        }
+
+        return true;
+    }
+
+    public static function superRoles()
+    {
+        return [
+            self::SUPERNONE => 'None',
+            self::SUPERADMIN => 'Super Admin',
+        ];
+    }
+
+    public function currentRoleable(): MorphTo
+    {
+        return $this->morphTo('current_roleable', 'current_roleable_type', 'current_roleable_id');
+    }
+
+    /**
+     * Get the Role for the user's current context (current_roleable_type + current_roleable_id).
+     * Uses RoleUser to find the assignment that matches the current roleable.
+     */
+    public function currentRole(): ?Role
+    {
+        $assignment = $this->roleAssignments()
+            ->where('roleable_type', $this->current_roleable_type)
+            ->where('roleable_id', $this->current_roleable_id)
+            ->with('role')
+            ->first();
+
+        return $assignment?->role;
+    }
+
+    /**
+     * Role assignments (pivot rows) that point to the "roleable" morph target.
+     * Use `->with(['role', 'roleable'])` to retrieve both role + target model.
+     */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(RoleUser::class, 'user_id');
+    }
+
+    public function menuRoles(string $mode): array
+    {
+        $roleableType = session()->get('current_roleable_type');
+        $roleableId = session()->get('current_roleable_id');
+        if ($this->isSuperAdmin()) {
+            $roleableName = $this->currentRoleable?->name;
+            $roles = $this->roleAssignments()
+                ->with('roleable')
+                ->get()
+                ->map(function ($assignment) use ($roleableType, $roleableId, $mode) {
+                    return [
+                        'roleable_type' => $assignment->roleable_type,
+                        'roleable_id' => $assignment->roleable_id,
+                        'roleable_name' => $assignment->roleable ? $assignment->roleable->name : null,
+                        'active' => (($assignment->roleable_type === $roleableType) && ($assignment->roleable_id === $roleableId)) && ($mode !== 'admin'),
+                    ];
+                })
+                ->toArray();
+
+            // Add current roleable if not already present
+            if ($roleableType && $roleableId) {
+                $exists = collect($roles)->contains(function ($role) use ($roleableType, $roleableId) {
+                    return $role['roleable_type'] === $roleableType && $role['roleable_id'] === $roleableId;
+                });
+
+                if (! $exists) {
+                    $roles[] = [
+                        'roleable_type' => $roleableType,
+                        'roleable_id' => $roleableId,
+                        'roleable_name' => $roleableName,
+                        'active' => $mode && ($mode !== 'admin'),
+                    ];
+                }
+            }
+
+            return $roles;
+        } else {
+            return $this->roleAssignments()
+                ->with('roleable')
+                ->get()
+                ->map(function ($assignment) use ($roleableType, $roleableId) {
+                    return [
+                        'roleable_type' => $assignment->roleable_type,
+                        'roleable_id' => $assignment->roleable_id,
+                        'roleable_name' => $assignment->roleable ? $assignment->roleable->name : null,
+                        'active' => (($assignment->roleable_type === $roleableType) && ($assignment->roleable_id === $roleableId)),
+                    ];
+                })
+                ->toArray();
+        }
+    }
+
+    public function myRoles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'role_user', 'user_id', 'role_id')
+            ->withPivot(['roleable_type', 'roleable_id']);
+    }
+
+    public function clients(): MorphToMany
+    {
+        return $this->morphedByMany(Client::class, 'roleable', 'role_user', 'user_id', 'roleable_id')
+            ->using(RoleUser::class)
+            ->withPivot('role_id');
+    }
+
+    public function contractors(): MorphToMany
+    {
+        return $this->morphedByMany(Contractor::class, 'roleable', 'role_user', 'user_id', 'roleable_id')
+            ->using(RoleUser::class)
+            ->withPivot('role_id', 'qualification');
     }
 }
