@@ -7,13 +7,51 @@
             <Card class="mb-6 p-4">
                 <CardTitle class="text-lg mb-4">Filters & Settings</CardTitle>
                 <div class="flex flex-wrap gap-4">
-                    <div class="flex flex-wrap gap-4">
+                    <div class="flex flex-wrap items-end gap-4">
                         <div>
                             <Label class="block mb-1">Name</Label>
                             <TextInput
                                 v-model="filterForm.name"
                                 type="text"
-                                placeholder="Name"
+                                placeholder="Name or identifier"
+                            />
+                        </div>
+                        <div class="w-56">
+                            <Label class="block mb-1">Client</Label>
+                            <SmartSelect
+                                v-model="filterForm.client_id"
+                                placeholder="Owner or co-owner"
+                                dataType="model"
+                                endpoint="/site/clients"
+                                queryParam="search"
+                                :minChars="0"
+                                :multiple="false"
+                                labelIndex="name"
+                                valueIndex="id"
+                                class="mt-0 block w-full"
+                            />
+                        </div>
+                        <div>
+                            <Label class="block mb-1">Island</Label>
+                            <TextInput
+                                v-model="filterForm.island"
+                                type="text"
+                                placeholder="Island"
+                            />
+                        </div>
+                        <div class="w-48">
+                            <Label class="block mb-1">Country</Label>
+                            <SmartSelect
+                                v-model="filterForm.country_code"
+                                placeholder="Country"
+                                dataType="model"
+                                :endpoint="select.country.url()"
+                                queryParam="search"
+                                :minChars="0"
+                                :multiple="false"
+                                labelIndex="name"
+                                valueIndex="code"
+                                class="mt-0 block w-full"
                             />
                         </div>
                     </div>
@@ -41,15 +79,25 @@
                                 labelIndex="name"
                             />
                         </div>
-                        <Button 
-                            @click="toggleSortOrder" 
-                            variant="outline" 
-                            size="sm"
-                            :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
-                            class="h-10"
-                        >
-                            <span class="text-xl font-bold"><MoveUp v-if="filterForm.sortOrder === 'asc'" /><MoveDown v-else /></span>
-                        </Button>
+                        <div>
+                            <Label class="block mb-1">Dir</Label>
+                            <Button
+                                type="button"
+                                @click="toggleSortOrder"
+                                variant="outline"
+                                :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
+                                class="h-9"
+                            >
+                                <MoveUp v-if="filterForm.sortOrder === 'asc'" />
+                                <MoveDown v-else />
+                            </Button>
+                        </div>
+                        <div>
+                            <Label class="block mb-1">Clr</Label>
+                            <Button type="button" variant="outline" class="h-9" title="Clear filters" @click="clearFilters">
+                                <FunnelX />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Card>
@@ -58,7 +106,12 @@
             <DataDisplay
                 ref="dataSiteRef"
                 :mode="filterForm.siteMode"
-                :pagination="{ enabled: true, perPage: filterForm.perPage, currentPage: currentPage }"
+                :view-modes="{
+                    list: { enabled: true, label: 'List', icon: List },
+                    tiles: { enabled: true, label: 'Tiles', icon: Grid3X3 },
+                    map: { enabled: true, label: 'Map', icon: Map },
+                }"
+                :pagination="{ enabled: filterForm.siteMode !== 'map', perPage: filterForm.perPage, currentPage: currentPage }"
                 :infinite-scroll="{ enabled: false }"
                 :loading="loading"
                 :ajax="{
@@ -74,6 +127,9 @@
                 @data-error="handleDataError"
                 @refresh="handleRefresh"
             >
+                <template #map-view="{ items }: { items: SiteListItem[] }">
+                    <SiteMap :sites="items" @select="handleItemClick" />
+                </template>
                 <!-- List Item Template -->
                 <template #list-item="{ item }: { item: SiteListItem }">
                     <div class="p-1 w-full bg-gray-50 dark:bg-gray-800">
@@ -152,10 +208,11 @@
 
 <script setup lang="ts">
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
-import { CirclePlus, MapPinned, Send, MoveUp, MoveDown } from "lucide-vue-next";
+import { CirclePlus, FunnelX, Grid3X3, List, Map, MapPinned, MoveDown, MoveUp, Send } from "lucide-vue-next";
 import { ref, onMounted, watch, computed } from 'vue';
 
 import DataDisplay from '@/components/DataDisplay.vue';
+import SiteMap from '@/components/SiteMap.vue';
 import Button from '@/components/ui/button/Button.vue';
 import Card from '@/components/ui/card/Card.vue';
 import CardContent from '@/components/ui/card/CardContent.vue';
@@ -163,7 +220,9 @@ import CardTitle from '@/components/ui/card/CardTitle.vue';
 import TextInput from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import SelectDropdown from '@/components/ui/select/SelectDropdown.vue';
+import SmartSelect from '@/components/ui/select/SmartSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import select from '@/routes/select';
 import siteRoutes from '@/routes/site';
 
 
@@ -188,6 +247,9 @@ type SiteListItem = {
     id: string;
     name?: string;
     identifier?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    location?: { latitude?: number; longitude?: number; coordinates?: number[] } | null;
     clients?: SiteClient[];
     avatar?: string;
     email?: string;
@@ -209,6 +271,9 @@ const savedPreferences = JSON.parse(localStorage.getItem('site-preferences') || 
 
 const filterForm = useForm({
     name: savedPreferences.name || '',
+    client_id: savedPreferences.client_id || null,
+    country_code: savedPreferences.country_code || null,
+    island: savedPreferences.island || '',
     siteMode: savedPreferences.siteMode || 'list',
     sortBy: savedPreferences.sortBy || 'name',
     sortOrder: savedPreferences.sortOrder || 'asc',
@@ -216,8 +281,11 @@ const filterForm = useForm({
 });
 
 const ajaxParams = computed(() => {
-    // Changing list/tile mode should NOT trigger a data reload
     const { siteMode, ...params } = filterForm.data();
+    if (siteMode === 'map') {
+        params.map = 1;
+    }
+
     return params;
 });
 
@@ -283,6 +351,13 @@ const toggleSortOrder = () => {
     loadSites();
 };
 
+const clearFilters = () => {
+    filterForm.name = '';
+    filterForm.client_id = null;
+    filterForm.country_code = null;
+    filterForm.island = '';
+};
+
 // Add site function
 const addSite = () => {
     router.visit(siteRoutes.new.url());
@@ -299,7 +374,7 @@ const editSite = (item: SiteListItem) => {
 };
 
 // Watch for site filter changes (exclude siteMode to avoid reload on list/tile toggle)
-watch([() => filterForm.name, () => filterForm.sortBy, () => filterForm.sortOrder, () => filterForm.perPage], () => {
+watch([() => filterForm.name, () => filterForm.client_id, () => filterForm.country_code, () => filterForm.island, () => filterForm.sortBy, () => filterForm.sortOrder, () => filterForm.perPage], () => {
     currentPage.value = 1;
     console.log('watch filterForm.data(): ', filterForm.data());
     if (dataSiteRef.value) {
@@ -320,6 +395,9 @@ watch(currentPage, (newPage) => {
 watch(filterForm, (newForm) => {
     const preferences = {
         name: newForm.name,
+        client_id: newForm.client_id,
+        country_code: newForm.country_code,
+        island: newForm.island,
         siteMode: newForm.siteMode,
         sortBy: newForm.sortBy,
         sortOrder: newForm.sortOrder,

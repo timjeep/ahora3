@@ -41,15 +41,25 @@
                                 labelIndex="name"
                             />
                         </div>
-                        <Button 
-                            @click="toggleSortOrder" 
-                            variant="outline" 
-                            size="sm"
-                            :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
-                            class="h-10"
-                        >
-                            <span class="text-xl font-bold"><MoveUp v-if="filterForm.sortOrder === 'asc'" /><MoveDown v-else /></span>
-                        </Button>
+                        <div>
+                            <Label class="block mb-1">Dir</Label>
+                            <Button
+                                type="button"
+                                @click="toggleSortOrder"
+                                variant="outline"
+                                :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
+                                class="h-9"
+                            >
+                                <MoveUp v-if="filterForm.sortOrder === 'asc'" />
+                                <MoveDown v-else />
+                            </Button>
+                        </div>
+                        <div>
+                            <Label class="block mb-1">Clr</Label>
+                            <Button type="button" variant="outline" class="h-9" title="Clear filters" @click="clearFilters">
+                                <FunnelX />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Card>
@@ -137,7 +147,7 @@
 <script setup lang="ts">
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CirclePlus, BookUser, MoveUp, MoveDown } from "lucide-vue-next";
+import { CirclePlus, BookUser, MoveUp, MoveDown, FunnelX } from "lucide-vue-next";
 import { ref, onMounted, watch, computed } from 'vue';
 
 import DataDisplay from '@/components/DataDisplay.vue';
@@ -249,6 +259,10 @@ const handleRefresh = () => {
 const toggleSortOrder = () => {
     filterForm.sortOrder = filterForm.sortOrder === 'asc' ? 'desc' : 'asc';
     loadRoles();
+};
+
+const clearFilters = () => {
+    filterForm.name = '';
 };
 
 // Add user function

@@ -170,3 +170,8 @@
         @apply bg-background text-foreground;
     }
 }
+
+.grecaptcha-badge {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}

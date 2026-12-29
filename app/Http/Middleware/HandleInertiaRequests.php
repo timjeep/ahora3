@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Contractor;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,6 +38,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $uiMode = $request->session()->get('ui.mode') ?? 'contractor';
+        $brandContractor = $request->attributes->get('brand_contractor');
 
         return [
             ...parent::share($request),
@@ -51,6 +53,7 @@ class HandleInertiaRequests extends Middleware
             'supported_locales' => config('app.supported_locales', ['en']),
             'locale_names' => config('app.locale_names', ['en' => 'English']),
             'name' => config('app.name'),
+            'brand' => $brandContractor instanceof Contractor ? $brandContractor->brandPayload() : null,
             'auth' => [
                 'user' => $user,
                 'permissions' => $user?->getPermissions() ?? [],

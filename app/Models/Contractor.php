@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBrandImages;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Contractor extends Model
 {
-    use HasUuids, SoftDeletes;
+    use HasBrandImages, HasUuids, SoftDeletes;
 
     public $incrementing = false;
 
@@ -89,6 +91,85 @@ class Contractor extends Model
     public function clients()
     {
         return $this->belongsToMany(Client::class, 'contractor_client')->withTimestamps();
+    }
+
+    public function forms(): HasMany
+    {
+        return $this->hasMany(Form::class);
+    }
+
+    public function taskTemplates(): HasMany
+    {
+        return $this->hasMany(TaskTemplate::class);
+    }
+
+    public function reportFormats(): HasMany
+    {
+        return $this->hasMany(ReportFormat::class);
+    }
+
+    public function fieldJobs(): HasMany
+    {
+        return $this->hasMany(FieldJob::class);
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function hostNames(string $host): array
+    {
+        $host = strtolower(trim($host));
+        if ($host === '') {
+            return [];
+        }
+
+        $bare = str_starts_with($host, 'www.') ? substr($host, 4) : $host;
+
+        return array_values(array_unique([$bare, 'www.'.$bare]));
+    }
+
+    public static function findByHost(string $host): ?self
+    {
+        $names = self::hostNames($host);
+        if ($names === []) {
+            return null;
+        }
+
+        return self::query()
+            ->where('active', true)
+            ->where(function ($query) use ($names): void {
+                $query->whereIn('domain', $names)
+                    ->orWhereIn('domain2', $names);
+            })
+            ->first();
+    }
+
+    /**
+     * @return array{name: string, logo: ?string, favicon: ?string, background_color: ?string}
+     */
+    public function brandPayload(): array
+    {
+        $color = $this->background_color;
+        if (! is_string($color) || ! preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $color)) {
+            $color = null;
+        }
+
+        return [
+            'name' => $this->name,
+            'logo' => $this->logoUrl(),
+            'favicon' => $this->faviconUrl(),
+            'background_color' => $color,
+        ];
     }
 
     public function users()

@@ -22,6 +22,12 @@ return [
     'forgot_password' => 'Mot de passe oublié ?',
     'dont_have_account' => 'Vous n\'avez pas de compte ?',
     'sign_up' => 'S\'inscrire',
+    'sign_in_with_passkey' => 'Se connecter avec une clé d\'accès',
+    'passkey_authenticating' => 'Authentification...',
+    'or_continue_with_email' => 'Ou continuer avec l\'e-mail',
+    'confirm_with_passkey' => 'Confirmer avec une clé d\'accès',
+    'passkey_confirming' => 'Confirmation...',
+    'or_confirm_with_password' => 'Ou confirmer avec le mot de passe',
 
     // Register
     'register' => 'Inscription',
@@ -33,6 +39,7 @@ return [
     'already_have_account' => 'Vous avez déjà un compte ?',
     'log_in' => 'Connexion',
     'organization_type' => 'Type d\'organisation',
+    'org_type' => 'Type d\'organisation',
     'org_type_option_contractor' => 'Entrepreneur',
     'org_type_option_client' => 'Client',
     'org_type_description_contractor' => 'Vous effectuez des travaux de construction, d\'entretien ou sur site pour des clients.',
@@ -89,9 +96,13 @@ return [
     'full_name' => 'Nom complet',
     'confirm_password' => 'Confirmer le mot de passe',
     'invitation_expired' => 'Invitation expirée',
-    'invitation_expired_message' => 'Cette invitation a expiré ou n\'est plus valide.',
+    'invitation_expired_message' => 'Cette invitation n\'est plus valide. Demandez à un administrateur d\'en envoyer une nouvelle.',
     'invitations_expire_info' => 'Les invitations expirent après 7 jours pour des raisons de sécurité.',
     'go_to_login' => 'Aller à la connexion',
     'create_new_account' => 'Créer un nouveau compte',
+    'join_organization' => 'Rejoindre l\'organisation',
+    'invited_to' => 'Vous avez été invité à :invitable',
+    'show_password' => 'Afficher le mot de passe',
+    'hide_password' => 'Masquer le mot de passe',
 
 ];

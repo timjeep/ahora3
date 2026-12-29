@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreContactRequest;
 use App\Mail\Contact;
 use App\Mail\FeedbackReportMail;
-use App\Rules\RecaptchaRule;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\File;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class FeedbackController extends Controller
 {
@@ -95,52 +97,36 @@ class FeedbackController extends Controller
         }
     }
 
-    public function contact(Request $request)
+    public function show(Request $request): Response
     {
-        if ($request->isMethod('post')) {
-            if (Auth::id()) {
-                $validate = [
-                    'grecaptcha_response' => ['required', new RecaptchaRule],
-                    'subject' => 'required',
-                    'details' => 'required',
-                ];
+        return Inertia::render('policies/Contact', [
+            'sent' => $request->session()->pull('contact_sent', false),
+            'recaptchaSiteKey' => config('services.google.recaptcha_sitekey'),
+        ]);
+    }
 
-            } else {
-                $validate = [
-                    'grecaptcha_response' => ['required', new RecaptchaRule],
-                    'name' => 'required',
-                    'email' => 'required|email',
-                    'subject' => 'required',
-                    'details' => 'required',
-                ];
-            }
+    public function send(StoreContactRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $name = $user?->name ?? $request->string('name')->toString();
+        $email = $user?->email ?? $request->string('email')->toString();
 
-            $request->validate($validate);
+        $message = new Contact(
+            $name,
+            $email,
+            $request->string('subject')->toString(),
+            $request->string('details')->toString(),
+        );
 
-            if (Auth::id()) {
-                $user = Auth::user();
-                $name = $user->name;
-                $email = $user->email;
-            } else {
-                $name = $request->input('name');
-                $email = $request->input('email');
-            }
-            $subject = $request->input('subject');
-            $details = $request->input('details');
+        $pending = Mail::to(config('mail.contact.to'));
+        $copy = config('mail.contact.cc');
 
-            if (config('app.env') == 'production') {
-                $to = 'tim@eledii.com';
-                $cc = 'tmurphy@tech2tel.com';
-            } else {
-                $to = 'tim@eledii.com';
-                $cc = 'tmurphy@tech2tel.com';
-            }
-            Mail::to($to)->cc($cc)->send(new Contact($name, $email, null, $subject, $details, false)); //
-
-            return Inertia::render('policies/Contact', ['sent' => true]);
-
-        } else {
-            return Inertia::render('policies/Contact', ['sent' => false, 'recaptcha_sitekey' => config('services.google.recaptcha_sitekey')]);
+        if (is_string($copy) && $copy !== '' && $copy !== config('mail.contact.to')) {
+            $pending->cc($copy);
         }
+
+        $pending->send($message);
+
+        return to_route('policies.contact')->with('contact_sent', true);
     }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
 import AuthCardLayout from '@/layouts/auth/AuthCardLayout.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -13,15 +14,19 @@ import { email } from '@/routes/password';
 defineProps<{
     status?: string;
 }>();
+
+const pageTitle = wTrans('auth.forgot_password_title');
+const description = wTrans('auth.forgot_password_description');
+const emailLabel = wTrans('auth.email_address');
+const submitLabel = wTrans('auth.email_password_reset_link');
+const orReturnTo = wTrans('auth.or_return_to');
+const logIn = wTrans('auth.log_in');
 </script>
 
 <template>
-    <Head title="Forgot password" />
+    <Head :title="pageTitle" />
 
-    <AuthCardLayout
-        title="Forgot password"
-        description="Enter your email to receive a password reset link"
-    >
+    <AuthCardLayout :title="pageTitle" :description="description">
     <div
         v-if="status"
         class="mb-4 text-center text-sm font-medium text-green-600"
@@ -32,7 +37,7 @@ defineProps<{
     <div class="space-y-6">
         <Form v-bind="email.form()" v-slot="{ errors, processing }">
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">{{ emailLabel }}</Label>
                 <Input
                     id="email"
                     type="email"
@@ -51,14 +56,14 @@ defineProps<{
                     data-test="email-password-reset-link-button"
                 >
                     <Spinner v-if="processing" />
-                    Email password reset link
+                    {{ submitLabel }}
                 </Button>
             </div>
         </Form>
 
         <div class="space-x-1 text-center text-sm text-muted-foreground">
-            <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+            <span>{{ orReturnTo }}</span>
+            <TextLink :href="login()">{{ logIn }}</TextLink>
             </div>
         </div>
     </AuthCardLayout>

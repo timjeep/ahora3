@@ -87,7 +87,7 @@ const display = (value) => {
                     </Button>
                     <Button type="button" variant="neutral" as-child>
                         <Link :href="siteRoutes.view.url(site.id)">
-                            <SkipBack class="mr-1" />Back to site
+                            <SkipBack class="mr-1" />Back
                         </Link>
                     </Button>
                 </div>

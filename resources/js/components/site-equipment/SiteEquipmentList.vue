@@ -8,6 +8,7 @@ import Button from '@/components/ui/button/Button.vue';
 import Card from '@/components/ui/card/Card.vue';
 import CardTitle from '@/components/ui/card/CardTitle.vue';
 import { EQUIPMENT_STATUS_OPTIONS, statusLabel } from '@/utils/equipmentStatus';
+import { generationLabel } from '@/utils/radioBand';
 import { microwaveRoleLabel } from '@/utils/microwaveRole';
 import { hasPermission } from '@/utils/permissions';
 
@@ -16,6 +17,9 @@ type EquipmentItem = {
     identifier?: string | null;
     sector?: string | number | null;
     model?: string | null;
+    technology?: string | null;
+    generation?: string | null;
+    edt?: number | null;
     role?: string | null;
     role_label?: string;
     height?: number | null;
@@ -37,10 +41,11 @@ const props = withDefaults(
         reorderUrl?: (id: string) => string;
         orderKey?: 'antenna_order' | 'microwave_order' | 'fwa_order';
         sortBy?: string;
-        layout?: 'standard' | 'identifier';
+        layout?: 'standard' | 'identifier' | 'band';
         enableReorder?: boolean;
         showModelInsteadOfSector?: boolean;
         showMicrowaveRole?: boolean;
+        showEdt?: boolean;
         statusOptions?: ReadonlyArray<{ id: number; name: string }>;
         perPage?: number;
         emptyMessage?: string;
@@ -53,6 +58,7 @@ const props = withDefaults(
         enableReorder: true,
         showModelInsteadOfSector: false,
         showMicrowaveRole: false,
+        showEdt: false,
         statusOptions: () => EQUIPMENT_STATUS_OPTIONS,
         perPage: 20,
         emptyMessage: undefined,
@@ -145,6 +151,13 @@ const reorder = (item: EquipmentItem, direction: 'up' | 'down') => {
                     <div class="min-w-0 flex-1 text-sm">
                         <div v-if="layout === 'identifier'" class="flex flex-wrap gap-x-4 gap-y-1">
                             <span><span class="font-medium">ID:</span> {{ item.identifier || '—' }}</span>
+                        </div>
+                        <div v-else-if="layout === 'band'" class="flex flex-wrap gap-x-4 gap-y-1">
+                            <span v-if="item.identifier"><span class="font-medium">ID:</span> {{ item.identifier }}</span>
+                            <span><span class="font-medium">Band:</span> {{ item.technology || '—' }}</span>
+                            <span><span class="font-medium">Generation:</span> {{ generationLabel(item.generation) }}</span>
+                            <span v-if="showEdt"><span class="font-medium">EDT:</span> {{ item.edt ?? '—' }}</span>
+                            <span><span class="font-medium">Status:</span> {{ itemStatus(item) }}</span>
                         </div>
                         <div v-else class="flex flex-wrap gap-x-4 gap-y-1">
                             <span><span class="font-medium">ID:</span> {{ item.identifier || '—' }}</span>

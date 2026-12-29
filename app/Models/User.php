@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -15,20 +16,29 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-#[Fillable(['name', 'email', 'password', 'units', 'country_code', 'timezone'])]
+#[Fillable(['name', 'email', 'password', 'units', 'cookies', 'country_code', 'timezone', 'locale'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUuids, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+    use HasFactory, HasUuids, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
 
     public $incrementing = false;
 
     public static $unitSelect = [
         'metric' => 'Metric',
         'sae' => 'SAE',
+    ];
+
+    public static $cookieSelect = [
+        'required' => 'Required',
+        'all' => 'All',
     ];
 
     /**
@@ -45,44 +55,216 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            if (! $user->super_role) {
+                $user->super_role = self::SUPERNONE;
+            }
+        });
+    }
+
     const SUPERNONE = 'none';
 
     const SUPERADMIN = 'super-admin';
 
-    public function getPermissions()
-    {
-        if ($this->super_role == User::SUPERADMIN) {
-            return Role::allPermissions();
-        } else {
-            $role = $this->currentRole();
+    const DELETED_NAME = 'Deleted user';
 
-            return $role?->permissions ?? [];
+    /**
+     * Remove personal data. Soft-delete the account when it is still active.
+     */
+    public function erasePersonalInformation(): void
+    {
+        DB::transaction(function (): void {
+            Password::broker()->deleteToken($this);
+
+            DB::table('sessions')->where('user_id', $this->getKey())->delete();
+            $this->passkeys()->delete();
+
+            $attributes = [
+                'name' => self::DELETED_NAME,
+                'email' => null,
+                'email_verified_at' => null,
+                'password' => null,
+                'remember_token' => null,
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+                'google_id' => null,
+                'apple_id' => null,
+                'microsoft_id' => null,
+                'facebook_id' => null,
+                'timezone' => null,
+                'country_code' => null,
+                'locale' => null,
+                'cookies' => null,
+                'lastlogin_at' => null,
+                'updated_at' => now(),
+            ];
+
+            if (! $this->trashed()) {
+                $attributes['deleted_at'] = now();
+            }
+
+            static::withTrashed()->whereKey($this->getKey())->update($attributes);
+
+            $this->forceFill($attributes);
+            $this->syncOriginal();
+        });
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getPermissions(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return Role::allPermissions();
+        }
+
+        $granted = $this->currentRole()?->permissions ?? [];
+        $mode = $this->currentRoleableMode();
+
+        if (! $mode) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $granted,
+            fn (string $permission): bool => ($prefix = $this->modePrefix($permission)) === null || $prefix === $mode,
+        ));
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->super_role === self::SUPERADMIN;
+    }
+
+    public function isEditableBy(?self $actor): bool
+    {
+        if (! $this->isSuperAdmin()) {
+            return true;
+        }
+
+        return $actor?->isSuperAdmin() === true;
+    }
+
+    public function ensureEditableBy(?self $actor): void
+    {
+        if (! $this->isEditableBy($actor)) {
+            abort(403);
         }
     }
 
-    public function isSuperAdmin()
+    public function currentRoleableMode(): ?string
     {
-        return $this->super_role == 'super-admin';
+        return match ($this->current_roleable_type) {
+            Contractor::class => Role::LEVEL_CONTRACTOR,
+            Client::class => Role::LEVEL_CLIENT,
+            default => null,
+        };
     }
 
-    public function hasPermission($permission)
+    /**
+     * Current notification/settings context: admin, contractor, or client.
+     */
+    public function level(): ?string
     {
-        // Super admins have all permissions
+        if ($this->isSuperAdmin() && session('ui.mode') === Role::LEVEL_ADMIN) {
+            return Role::LEVEL_ADMIN;
+        }
+
+        return $this->currentRoleableMode()
+            ?? ($this->isSuperAdmin() ? Role::LEVEL_ADMIN : null);
+    }
+
+    public function effectiveRoleable(): ?Model
+    {
+        $roleable = $this->currentRoleable;
+
+        return $roleable instanceof Model ? $roleable : null;
+    }
+
+    public function hasPermissionFor(string $permission, Model $organization): bool
+    {
         if ($this->isSuperAdmin()) {
             return true;
         }
 
-        return true;
-        $role = $this->currentRole();
+        if ($permission === '') {
+            return false;
+        }
 
+        $assignment = $this->roleAssignments()
+            ->where('roleable_type', $organization::class)
+            ->where('roleable_id', $organization->getKey())
+            ->with('role')
+            ->first();
+
+        $role = $assignment?->role;
         if (! $role) {
             return false;
         }
 
-        return $role->hasPermission($permission);
+        try {
+            $mode = Role::slugForClass($organization::class);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+
+        $granted = $role->permissions ?? [];
+
+        foreach ($this->permissionCandidates($permission, $mode) as $candidate) {
+            if (! in_array($candidate, $granted, true)) {
+                continue;
+            }
+
+            $prefix = $this->modePrefix($candidate);
+            if ($prefix && $prefix !== $mode) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
-    public function checkPermission($permission)
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($permission === '') {
+            return false;
+        }
+
+        $role = $this->currentRole();
+        if (! $role) {
+            return false;
+        }
+
+        $mode = $this->currentRoleableMode();
+        $granted = $role->permissions ?? [];
+
+        foreach ($this->permissionCandidates($permission, $mode) as $candidate) {
+            if (! in_array($candidate, $granted, true)) {
+                continue;
+            }
+
+            $prefix = $this->modePrefix($candidate);
+            if ($prefix && $mode && $prefix !== $mode) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function checkPermission(string $permission): bool
     {
         if (! $this->hasPermission($permission)) {
             abort(401);
@@ -91,12 +273,91 @@ class User extends Authenticatable
         return true;
     }
 
+    /**
+     * Allow the request when the named route prefix matches the active organization mode.
+     */
+    public function isAuthorized(?string $uiMode): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (! $this->currentRole()) {
+            return false;
+        }
+
+        $mode = $this->currentRoleableMode();
+
+        if ($uiMode === 'admin') {
+            return false;
+        }
+
+        if ($uiMode && $mode && $uiMode !== $mode) {
+            return false;
+        }
+
+        $routeName = (string) request()->route()?->getName();
+        $routeModel = explode('.', $routeName)[0] ?: '';
+        $protected = [Role::LEVEL_CONTRACTOR, Role::LEVEL_CLIENT, Role::LEVEL_ADMIN];
+
+        if (in_array($routeModel, $protected, true)) {
+            return $uiMode === $routeModel;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function permissionCandidates(string $permission, ?string $mode): array
+    {
+        $candidates = [$permission];
+
+        if ($this->modePrefix($permission)) {
+            $candidates[] = explode('.', $permission, 2)[1];
+        } elseif ($mode) {
+            $candidates[] = $mode.'.'.$permission;
+        }
+
+        return array_values(array_unique($candidates));
+    }
+
+    private function modePrefix(string $permission): ?string
+    {
+        foreach ([Role::LEVEL_ADMIN, Role::LEVEL_CONTRACTOR, Role::LEVEL_CLIENT] as $prefix) {
+            if (! str_starts_with($permission, $prefix.'.')) {
+                continue;
+            }
+
+            $remainder = substr($permission, strlen($prefix) + 1);
+            if (array_key_exists($remainder, Role::PERMISSION_STRINGS)) {
+                return $prefix;
+            }
+        }
+
+        return null;
+    }
+
     public static function superRoles()
     {
         return [
             self::SUPERNONE => 'None',
             self::SUPERADMIN => 'Super Admin',
         ];
+    }
+
+    /**
+     * @return list<array{value: string, name: string}>
+     */
+    public static function superRolesArray(): array
+    {
+        $roles = [];
+        foreach (self::superRoles() as $value => $name) {
+            $roles[] = ['value' => $value, 'name' => $name];
+        }
+
+        return $roles;
     }
 
     public function currentRoleable(): MorphTo

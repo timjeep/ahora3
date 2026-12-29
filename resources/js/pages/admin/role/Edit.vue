@@ -280,7 +280,7 @@
                                 <span v-else>Create</span>
                             </Button>
                             <Button class="mr-2" type="button" variant="neutral" @click="cancelRole()">
-                                <SkipBack class="mr-1" />Cancel
+                                <SkipBack class="mr-1" />{{ roleForm.id ? 'Cancel' : 'Back' }}
                             </Button>
                             <Button v-if="role" type="button" variant="destructive" @click="openConfirmDelete">
                                 <Trash2 class="mr-1" />Delete

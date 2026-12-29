@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
 import AuthCardLayout from '@/layouts/auth/AuthCardLayout.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -10,21 +11,24 @@ import { send } from '@/routes/verification';
 defineProps<{
     status?: string;
 }>();
+
+const pageTitle = wTrans('auth.email_verification');
+const title = wTrans('auth.verify_email_title');
+const description = wTrans('auth.verify_email_description');
+const linkSent = wTrans('auth.verification_link_sent');
+const resend = wTrans('auth.resend_verification_email');
+const logOut = wTrans('auth.log_out');
 </script>
 
 <template>
-    <AuthCardLayout
-        title="Verify email"
-        description="Please verify your email address by clicking on the link we just emailed to you."
-    >
-    <Head title="Email verification" />
+    <AuthCardLayout :title="title" :description="description">
+    <Head :title="pageTitle" />
 
     <div
         v-if="status === 'verification-link-sent'"
         class="mb-4 text-center text-sm font-medium text-green-600"
     >
-        A new verification link has been sent to the email address you provided
-        during registration.
+        {{ linkSent }}
     </div>
 
     <Form
@@ -34,11 +38,11 @@ defineProps<{
     >
         <Button :disabled="processing" variant="secondary">
             <Spinner v-if="processing" />
-            Resend verification email
+            {{ resend }}
         </Button>
 
         <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
-            Log out
+            {{ logOut }}
         </TextLink>
     </Form>
     </AuthCardLayout>

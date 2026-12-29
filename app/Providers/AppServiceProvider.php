@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Listeners\UpdateLastLogin;
+use App\Services\TowerCoverComposer;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Date;
@@ -19,7 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(TowerCoverComposer::class, fn (): TowerCoverComposer => new TowerCoverComposer(
+            max(1, (int) config('media.cover_pixels', 2200)),
+            max(1, (int) config('media.cover_quality', 86)),
+        ));
     }
 
     /**

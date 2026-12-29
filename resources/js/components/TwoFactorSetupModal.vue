@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
 import { useClipboard } from '@vueuse/core';
 import { Check, Copy, ScanLine } from 'lucide-vue-next';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
@@ -43,29 +44,39 @@ const code = ref<string>('');
 
 const pinInputContainerRef = useTemplateRef('pinInputContainerRef');
 
+const enabledTitle = wTrans('settings.two_factor_enabled_title');
+const enabledBody = wTrans('settings.two_factor_enabled_body');
+const verifyTitle = wTrans('settings.verify_code_title');
+const verifyDescription = wTrans('settings.verify_code_description');
+const continueLabel = wTrans('settings.continue');
+const enableTitle = wTrans('settings.enable_two_factor_title');
+const enableBody = wTrans('settings.enable_two_factor_body');
+const closeLabel = wTrans('button.close');
+const enterCodeManually = wTrans('settings.enter_code_manually');
+const backLabel = wTrans('settings.back');
+const confirmLabel = wTrans('settings.confirm');
+
 const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (props.twoFactorEnabled) {
         return {
-            title: 'Two-factor authentication enabled',
-            description:
-                'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-            buttonText: 'Close',
+            title: enabledTitle.value,
+            description: enabledBody.value,
+            buttonText: closeLabel.value,
         };
     }
 
     if (showVerificationStep.value) {
         return {
-            title: 'Verify authentication code',
-            description: 'Enter the 6-digit code from your authenticator app',
-            buttonText: 'Continue',
+            title: verifyTitle.value,
+            description: verifyDescription.value,
+            buttonText: continueLabel.value,
         };
     }
 
     return {
-        title: 'Enable two-factor authentication',
-        description:
-            'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-        buttonText: 'Continue',
+        title: enableTitle.value,
+        description: enableBody.value,
+        buttonText: continueLabel.value,
     };
 });
 
@@ -197,7 +208,7 @@ watch(
                                 class="absolute inset-0 top-1/2 h-px w-full bg-border"
                             />
                             <span class="relative bg-card px-2 py-1"
-                                >or, enter the code manually</span
+                                >{{ enterCodeManually }}</span
                             >
                         </div>
 
@@ -278,14 +289,14 @@ watch(
                                     @click="showVerificationStep = false"
                                     :disabled="processing"
                                 >
-                                    Back
+                                    {{ backLabel }}
                                 </Button>
                                 <Button
                                     type="submit"
                                     class="w-auto flex-1"
                                     :disabled="processing || code.length < 6"
                                 >
-                                    Confirm
+                                    {{ confirmLabel }}
                                 </Button>
                             </div>
                         </div>

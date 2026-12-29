@@ -8,6 +8,7 @@ import Card from '@/components/ui/card/Card.vue';
 import CardContent from '@/components/ui/card/CardContent.vue';
 import CardTitle from '@/components/ui/card/CardTitle.vue';
 import InputLabel from '@/components/ui/label/Label.vue';
+import SiteEquipmentList from '@/components/site-equipment/SiteEquipmentList.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import antennaRoutes from '@/routes/antenna';
 import siteRoutes from '@/routes/site';
@@ -32,7 +33,7 @@ const display = (value) => {
 <template>
     <AppLayout :title="`Antenna ${antenna.identifier || antenna.id}`">
         <div class="p-4 pb-28">
-            <div class="mx-auto max-w-3xl p-4">
+            <div class="mx-auto max-w-5xl space-y-4 p-4">
                 <Card class="w-full p-4">
                     <CardTitle class="mb-4">Antenna</CardTitle>
                     <CardContent class="grid gap-3 p-0 sm:grid-cols-2">
@@ -62,6 +63,30 @@ const display = (value) => {
                         </div>
                     </CardContent>
                 </Card>
+
+                <SiteEquipmentList
+                    title="Ports"
+                    :site-id="site.id"
+                    layout="band"
+                    show-edt
+                    :enable-reorder="false"
+                    :data-url="`/site/${site.id}/antenna/${antenna.id}/port/data`"
+                    :new-url="`/site/${site.id}/antenna/${antenna.id}/port/new`"
+                    :view-url="(id) => `/site/${site.id}/antenna/${antenna.id}/port/${id}`"
+                    empty-message="No ports on this antenna."
+                />
+
+                <SiteEquipmentList
+                    title="Radios"
+                    :site-id="site.id"
+                    layout="band"
+                    :enable-reorder="false"
+                    sort-by="technology"
+                    :data-url="`/site/${site.id}/antenna/${antenna.id}/radio/data`"
+                    :new-url="`/site/${site.id}/antenna/${antenna.id}/radio/new`"
+                    :view-url="(id) => `/site/${site.id}/antenna/${antenna.id}/radio/${id}`"
+                    empty-message="No radios on this antenna."
+                />
             </div>
 
             <div class="fixed bottom-0 right-0 left-0 z-50 bg-white/30 backdrop-blur md:left-[var(--sidebar-width)] dark:bg-gray-900/30">
@@ -73,7 +98,7 @@ const display = (value) => {
                     </Button>
                     <Button type="button" variant="neutral" as-child>
                         <Link :href="siteRoutes.view.url(site.id)">
-                            <SkipBack class="mr-1" />Back to site
+                            <SkipBack class="mr-1" />Back
                         </Link>
                     </Button>
                 </div>

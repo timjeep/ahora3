@@ -261,6 +261,7 @@
         case 'pending':
         case 'waiting':
         case 'in-progress':
+        case 'in_progress':
           return 'bg-yellow-100 text-yellow-800';
         case 'failed':
         case 'error':

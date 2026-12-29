@@ -276,7 +276,7 @@ const sendResetPasswordEmail = () => {
                             <span v-else>Create</span>
                         </Button>
                         <Button class="mr-2" type="button" variant="neutral" @click="cancelUser()">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ userForm.id ? 'Cancel' : 'Back' }}
                         </Button>
                         <Button v-if="user && !user.deleted_at" type="button" variant="destructive" @click="openConfirmDelete">
                             <Trash2 class="mr-1" />Delete

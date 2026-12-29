@@ -120,7 +120,7 @@ const deleteAntenna = () => {
                     </Button>
                     <Button class="mr-2" type="button" variant="neutral" as-child>
                         <Link :href="isEdit ? antennaRoutes.view.url([site.id, antenna.id]) : siteRoutes.view.url(site.id)">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ isEdit ? 'Cancel' : 'Back' }}
                         </Link>
                     </Button>
                     <Button

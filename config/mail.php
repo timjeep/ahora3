@@ -115,4 +115,9 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    'contact' => [
+        'to' => env('CONTACT_TO', 'tim@eledii.com'),
+        'cc' => env('CONTACT_CC', 'tmurphy@tech2tel.com'),
+    ],
+
 ];

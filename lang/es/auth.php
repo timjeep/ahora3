@@ -27,6 +27,12 @@ return [
     'forgot_password' => '¿Olvidaste tu contraseña?',
     'dont_have_account' => '¿No tienes una cuenta?',
     'sign_up' => 'Registrarse',
+    'sign_in_with_passkey' => 'Iniciar sesión con una llave de acceso',
+    'passkey_authenticating' => 'Autenticando...',
+    'or_continue_with_email' => 'O continuar con el correo',
+    'confirm_with_passkey' => 'Confirmar con una llave de acceso',
+    'passkey_confirming' => 'Confirmando...',
+    'or_confirm_with_password' => 'O confirmar con la contraseña',
 
     // Register
     'register' => 'Registrarse',
@@ -47,7 +53,7 @@ return [
     // Forgot password
     'forgot_password_title' => '¿Olvidaste tu contraseña?',
     'forgot_password_description' => 'Ingresa tu correo electrónico para recibir un enlace de restablecimiento de contraseña',
-    'email_password_reset_link' => 'Correo electrónico de restablecimiento de contraseña',
+    'email_password_reset_link' => 'Enviar enlace de restablecimiento',
     'or_return_to' => 'O, regresar a',
 
     // Reset password
@@ -77,17 +83,17 @@ return [
     'recovery_code_description' => 'Por favor, confirma el acceso a tu cuenta ingresando uno de tus códigos de recuperación de emergencia.',
     'authentication_code_title' => 'Código de autenticación',
     'authentication_code_description' => 'Ingresa el código de autenticación proporcionado por tu aplicación de autenticación.',
-    'login_using_authentication_code' => 'Iniciar sesión usando un código de autenticación',
-    'login_using_recovery_code' => 'Iniciar sesión usando un código de recuperación',
+    'login_using_authentication_code' => 'iniciar sesión con un código de autenticación',
+    'login_using_recovery_code' => 'iniciar sesión con un código de recuperación',
     'enter_recovery_code' => 'Ingresar código de recuperación',
-    'or_you_can' => 'O puedes',
+    'or_you_can' => 'o puedes',
     'continue' => 'Continuar',
 
     // Invitation
     'accept_invitation' => 'Aceptar invitación',
     'invited_to_join' => 'Has sido invitado a unirte a :invitable',
     'invitation_details' => 'Detalles de la invitación',
-    'organization' => 'Organization',
+    'organization' => 'Organización',
     'role' => 'Rol',
     'super_admin' => 'Super Administrador',
     'yes' => 'Sí',
@@ -95,9 +101,13 @@ return [
     'full_name' => 'Nombre completo',
     'confirm_password' => 'Confirmar contraseña',
     'invitation_expired' => 'Invitación expirada',
-    'invitation_expired_message' => 'Esta invitación ha expirado o ya no es válida.',
+    'invitation_expired_message' => 'Esta invitación ya no es válida. Pide a un administrador que envíe una nueva.',
     'invitations_expire_info' => 'Las invitaciones expiran después de 7 días por razones de seguridad.',
     'go_to_login' => 'Ir a Iniciar sesión',
     'create_new_account' => 'Crear nueva cuenta',
+    'join_organization' => 'Unirse a la organización',
+    'invited_to' => 'Te invitaron a :invitable',
+    'show_password' => 'Mostrar contraseña',
+    'hide_password' => 'Ocultar contraseña',
 
 ];

@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Contact us',
+    'intro' => 'Send a message and we will get back to you.',
+    'name' => 'Name',
+    'email' => 'Email',
+    'subject' => 'Subject',
+    'details' => 'Message',
+    'submit' => 'Send',
+    'sent' => 'Thank you. Your message has been sent.',
+    'sending_as' => 'Sending as :name (:email).',
+    'notice_before' => 'This site is protected by reCAPTCHA and the Google',
+    'notice_and' => 'and',
+    'notice_after' => 'apply.',
+    'privacy' => 'Privacy Policy',
+    'terms' => 'Terms of Service',
+    'unavailable' => 'The contact form is not available right now.',
+    'name_required' => 'Enter your name.',
+    'email_required' => 'Enter your email.',
+    'email_invalid' => 'Enter a valid email.',
+    'subject_required' => 'Enter a subject.',
+    'details_required' => 'Enter a message.',
+    'recaptcha_failed' => 'Google reCAPTCHA check failed.',
+];

@@ -8,6 +8,7 @@ use App\Models\Contractor;
 use App\Models\Country;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -344,6 +345,30 @@ class AdminUserController extends Controller
         $user->restore();
 
         return redirect(route('admin.user.list'));
+    }
+
+    public function userErasePersonalInformation(Request $request, string $user_id): RedirectResponse
+    {
+        $actor = Auth::user();
+        if (! $actor->isSuperAdmin()) {
+            Log::error('AdminUserController::userErasePersonalInformation invalid role='.$actor->super_role);
+            abort(401);
+        }
+
+        $user = User::withTrashed()->find($user_id);
+        if (! $user) {
+            abort(404);
+        }
+
+        $user->ensureEditableBy($actor);
+
+        if (! $user->trashed()) {
+            abort(422);
+        }
+
+        $user->erasePersonalInformation();
+
+        return redirect()->route('admin.user.edit', $user->id);
     }
 
     public function userForceDelete(Request $request, $user_id)

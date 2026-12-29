@@ -6,6 +6,7 @@ use App\Models\Notification;
 use App\Models\NotificationPreference;
 use App\Models\NotificationUser;
 use App\Services\NotificationService;
+use App\Support\NotificationCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -50,13 +51,11 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $filters = $request->only(['status', 'unread_only', 'type', 'priority', 'recent_days', 'per_page']);
-        $level = $user->level();
-
         $notifications = $this->notificationService->getUserNotifications($user, $filters);
 
         // Return Inertia page for regular web requests and Inertia requests
         return Inertia::render('Notifications', [
-            'types' => $level ? Notification::getAvailableTypes($level) : [],
+            'types' => collect(NotificationCatalog::availableFor($user))->map(fn (array $type): string => $type['label'])->all(),
             'priorities' => [
                 Notification::PRIORITY_LOW,
                 Notification::PRIORITY_NORMAL,
@@ -224,11 +223,7 @@ class NotificationController extends Controller
             ]);
         }
 
-        // Return Inertia page for regular web requests and Inertia requests
-        return Inertia::render('NotificationPreferences', [
-            'preferences' => $preferences,
-            'available_types' => $availableTypes,
-        ]);
+        return redirect()->route('notifications.edit');
     }
 
     /**
@@ -293,11 +288,9 @@ class NotificationController extends Controller
      */
     public function getTypes()
     {
-        $level = Auth::user()->level();
-
         return response()->json([
             'success' => true,
-            'types' => $level ? Notification::getAvailableTypes($level) : [],
+            'types' => collect(NotificationCatalog::availableFor(Auth::user()))->map(fn (array $type): string => $type['label'])->all(),
             'priorities' => [
                 Notification::PRIORITY_LOW,
                 Notification::PRIORITY_NORMAL,

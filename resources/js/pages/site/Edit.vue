@@ -271,7 +271,7 @@ const sitePhoto = computed(() => props.site?.photo_url ?? props.site?.photo ?? p
                             <span v-else>Create</span>
                         </Button>
                         <Button class="mr-2" type="button" variant="neutral" @click="cancelSite()">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ siteForm.id ? 'Cancel' : 'Back' }}
                         </Button>
                         <Button v-if="siteForm.id && site && !site.deleted_at" type="button" variant="destructive" @click="openConfirmDelete">
                             <Trash2 class="mr-1" />Delete

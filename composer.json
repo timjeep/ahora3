@@ -10,12 +10,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "barryvdh/laravel-dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.34",
         "laravel/framework": "^13.7",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "matanyadaev/laravel-eloquent-spatial": "^4.7"
+        "league/flysystem-aws-s3-v3": "^3.35",
+        "matanyadaev/laravel-eloquent-spatial": "^4.7",
+        "tecnickcom/tcpdf": "^7.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
@@ -75,6 +78,9 @@
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
+        ],
+        "post-install-cmd": [
+            "@php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationsController;
+use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
@@ -20,5 +22,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:6,1')
         ->name('user-password.update');
 
-    Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+    Route::redirect('settings/appearance', '/settings/preferences');
+
+    Route::inertia('settings/preferences', 'settings/Preferences')->name('preferences.edit');
+    Route::patch('settings/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
+    Route::patch('settings/preferences/units', [PreferencesController::class, 'updateUnits'])->name('preferences.units');
+    Route::patch('settings/preferences/cookies', [PreferencesController::class, 'updateCookies'])->name('preferences.cookies');
+
+    Route::get('settings/notifications', [NotificationsController::class, 'edit'])->name('notifications.edit');
+    Route::patch('settings/notifications', [NotificationsController::class, 'update'])->name('notifications.update');
 });

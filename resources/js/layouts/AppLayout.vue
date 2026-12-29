@@ -6,6 +6,7 @@ import { onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import CookieBanner from '@/components/CookieBanner.vue';
 import Banner from '@/components/Banner.vue';
+import BrandTheme from '@/components/BrandTheme.vue';
 //import { loadGoogleAnalytics } from '@/lib/googleAnalytics';
 
 const { breadcrumbs = [] } = defineProps<{
@@ -41,6 +42,7 @@ onMounted(() => {
         <template #header>
             <slot name="header" />
         </template>
+        <BrandTheme />
         <Banner />
         <Head :title="title" />
         <slot />

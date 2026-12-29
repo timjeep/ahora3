@@ -113,7 +113,7 @@ const deleteFwa = () => {
                     </Button>
                     <Button class="mr-2" type="button" variant="neutral" as-child>
                         <Link :href="isEdit ? fwaRoutes.view.url([site.id, fwa.id]) : siteRoutes.view.url(site.id)">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ isEdit ? 'Cancel' : 'Back' }}
                         </Link>
                     </Button>
                     <Button v-if="isEdit" type="button" variant="destructive" @click="showConfirmDelete = true">

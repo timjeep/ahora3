@@ -13,6 +13,8 @@ return new class extends Migration
     {
         Schema::dropIfExists('user_notifications');
         Schema::dropIfExists('user_notification_preferences');
+        Schema::dropIfExists('notification_user');
+        Schema::dropIfExists('notification_user_preferences');
 
         Schema::create('notification_user', function (Blueprint $table) {
             $table->uuid('id')->primary();

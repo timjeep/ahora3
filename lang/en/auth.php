@@ -27,6 +27,12 @@ return [
     'forgot_password' => 'Forgot password?',
     'dont_have_account' => 'Don\'t have an account?',
     'sign_up' => 'Sign up',
+    'sign_in_with_passkey' => 'Sign in with a passkey',
+    'passkey_authenticating' => 'Authenticating...',
+    'or_continue_with_email' => 'Or continue with email',
+    'confirm_with_passkey' => 'Confirm with a passkey',
+    'passkey_confirming' => 'Confirming...',
+    'or_confirm_with_password' => 'Or confirm with password',
 
     // Register
     'register' => 'Register',
@@ -68,14 +74,14 @@ return [
     // Confirm password
     'confirm_password_title' => 'Confirm your password',
     'confirm_password_description' => 'This is a secure area of the application. Please confirm your password before continuing.',
-    'confirm_password_button' => 'Confirm Password',
+    'confirm_password_button' => 'Confirm password',
 
     // Two-factor authentication
-    'two_factor_title' => 'Two-Factor Authentication',
+    'two_factor_title' => 'Two-factor authentication',
     'two_factor_description' => 'Enter the authentication code provided by your authenticator application.',
-    'recovery_code_title' => 'Recovery Code',
+    'recovery_code_title' => 'Recovery code',
     'recovery_code_description' => 'Please confirm access to your account by entering one of your emergency recovery codes.',
-    'authentication_code_title' => 'Authentication Code',
+    'authentication_code_title' => 'Authentication code',
     'authentication_code_description' => 'Enter the authentication code provided by your authenticator application.',
     'login_using_authentication_code' => 'login using an authentication code',
     'login_using_recovery_code' => 'login using a recovery code',
@@ -84,7 +90,7 @@ return [
     'continue' => 'Continue',
 
     // Invitation
-    'accept_invitation' => 'Accept Invitation',
+    'accept_invitation' => 'Accept invitation',
     'invited_to_join' => 'You\'ve been invited to join :invitable',
     'invitation_details' => 'Invitation Details',
     'organization' => 'Organization',
@@ -93,11 +99,15 @@ return [
     'yes' => 'Yes',
     'invited_by' => 'Invited by',
     'full_name' => 'Full Name',
-    'confirm_password' => 'Confirm Password',
-    'invitation_expired' => 'Invitation Expired',
-    'invitation_expired_message' => 'This invitation has expired or is no longer valid.',
+    'confirm_password' => 'Confirm password',
+    'invitation_expired' => 'Invitation expired',
+    'invitation_expired_message' => 'This invitation is no longer valid. Ask an administrator to send a new one.',
     'invitations_expire_info' => 'Invitations expire after 7 days for security reasons.',
     'go_to_login' => 'Go to Login',
     'create_new_account' => 'Create New Account',
+    'join_organization' => 'Join organization',
+    'invited_to' => 'You were invited to :invitable',
+    'show_password' => 'Show password',
+    'hide_password' => 'Hide password',
 
 ];

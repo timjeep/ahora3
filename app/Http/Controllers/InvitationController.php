@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\PasswordValidationRules;
-use App\Models\Company;
-use App\Models\Customer;
+use App\Models\Client;
+use App\Models\Contractor;
 use App\Models\Invitation;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\OrganizationNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -18,6 +19,8 @@ use Inertia\Inertia;
 class InvitationController extends Controller
 {
     use PasswordValidationRules;
+
+    public function __construct(private OrganizationNotifier $organizations) {}
 
     /**
      * Show the invitation form
@@ -42,50 +45,35 @@ class InvitationController extends Controller
 
         $validator = Validator::make($request->all(), [
             'email' => 'required|email|max:255',
-            'invitable_type' => 'required|in:company,customer',
-            'company_id' => 'nullable|exists:companies,id',
-            'customer_id' => 'nullable|exists:customers,id',
+            'invitable_type' => 'required|in:contractor,client,super',
+            'contractor_id' => 'nullable|exists:contractors,id',
+            'client_id' => 'nullable|exists:clients,id',
+            'role_id' => 'nullable|exists:roles,id',
             'super_role' => 'nullable|in:'.implode(',', array_keys(User::superRoles())),
         ]);
 
-        $invitable_type = $request->invitable_type;
-        switch ($invitable_type) {
-            case 'company':
-                $invitable_type = Company::class;
-                $invitable_id = $request->company_id;
-                break;
-            case 'customer':
-                $invitable_type = Customer::class;
-                $invitable_id = $request->customer_id;
-                break;
-        }
+        $invitableType = $request->invitable_type === 'client' ? Client::class : Contractor::class;
+        $invitableId = $request->invitable_type === 'client' ? $request->client_id : $request->contractor_id;
+        $superRole = $request->invitable_type === 'super'
+            ? User::SUPERADMIN
+            : ($request->super_role ?? User::SUPERNONE);
 
-        // Add custom validation logic
-        $validator->after(function ($validator) use ($request, $invitable_type, $invitable_id) {
+        $validator->after(function ($validator) use ($request, $invitableType, $invitableId) {
+            if (! $invitableId) {
+                $validator->errors()->add('email', 'Choose an organization for this invitation.');
 
-            // Check if user already exists
-            $existingUser = User::where('email', $request->email)->first();
-            if ($existingUser) {
-                // Check if user is already in the company
-                switch ($invitable_type) {
-                    case Company::class:
-                        if ($existingUser->belongsToCompany($invitable_id)) {
-                            $validator->errors()->add('email', 'This user is already a member of the selected company.');
-                        }
-                        break;
-                    case Customer::class:
-                        if ($existingUser->belongsToCustomer($invitable_id)) {
-                            $validator->errors()->add('email', 'This user is already a member of the selected customer.');
-                        }
-                        break;
-                }
+                return;
             }
 
-            // Check if there's already a pending invitation
+            $existingUser = User::where('email', $request->email)->first();
+            if ($existingUser && $existingUser->roleAssignments()->where('roleable_type', $invitableType)->where('roleable_id', $invitableId)->exists()) {
+                $validator->errors()->add('email', 'This user is already a member of the selected organization.');
+            }
+
             $existingInvitation = Invitation::where('email', $request->email)
-                ->where('invitable_type', $invitable_type)
-                ->where('invitable_id', $invitable_id)
-                ->where('accepted_at', null)
+                ->where('invitable_type', $invitableType)
+                ->where('invitable_id', $invitableId)
+                ->whereNull('accepted_at')
                 ->where('expires_at', '>', now())
                 ->first();
 
@@ -98,21 +86,18 @@ class InvitationController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
-        // Create the invitation
         $invitation = Invitation::create([
-            'invitable_type' => $invitable_type,
-            'invitable_id' => $invitable_id,
+            'invitable_type' => $invitableType,
+            'invitable_id' => $invitableId,
             'invited_by' => $user->id,
             'email' => $request->email,
             'role_id' => $request->role_id,
-            'super_role' => $request->super_role ?? User::SUPERNONE,
+            'super_role' => $superRole,
         ]);
 
-        // Send invitation email
         $this->sendInvitationEmail($invitation);
 
         return redirect()->route('admin.user.list')->with('success', 'Invitation sent successfully!');
-
     }
 
     public function invitationNew(Request $request)
@@ -155,6 +140,10 @@ class InvitationController extends Controller
             // Check if user already exists
             $existingUser = User::where('email', $request->email)->first();
             if ($existingUser) {
+                if (! $existingUser->isEditableBy($request->user())) {
+                    $validator->errors()->add('email', 'Super admin accounts can only be changed by a super admin.');
+                }
+
                 // Check if user is already in the organization
                 if ($existingUser->roleAssignments()->where('roleable_type', get_class($model))->where('roleable_id', $model->id)->exists()) {
                     $validator->errors()->add('email', 'This user is already a member of this organization.');
@@ -262,20 +251,22 @@ class InvitationController extends Controller
                 ]);
             }
 
-            if ($invitation->super_role) {
-                $existingUser->update(['super_role' => User::SUPERADMIN]);
+            if ($invitation->super_role === User::SUPERADMIN) {
+                $existingUser->forceFill(['super_role' => User::SUPERADMIN])->save();
             }
 
             $user = $existingUser;
         } else {
             // Create new user
-            $user = User::create([
+            $user = User::query()->create([
                 'name' => $request->name,
                 'email' => $invitation->email,
-                'password' => bcrypt($request->password),
-                'email_verified_at' => now(),
-                'super_role' => $invitation->super_role,
+                'password' => $request->password,
             ]);
+            $user->forceFill([
+                'email_verified_at' => now(),
+                'super_role' => $invitation->super_role ?: User::SUPERNONE,
+            ])->save();
 
             // Add user to organization
             $user->roleAssignments()->create([
@@ -287,6 +278,8 @@ class InvitationController extends Controller
 
         // Mark invitation as accepted
         $invitation->markAsAccepted();
+        $invitation->load(['inviter', 'invitable']);
+        $this->organizations->invitationAccepted($invitation, $user);
 
         $user->current_roleable_type = $invitation->invitable_type;
         $user->current_roleable_id = $invitation->invitable_id;

@@ -1,9 +1,10 @@
 <script setup>
-import { useForm, usePage, router, Head } from "@inertiajs/vue3";
+import { useForm, router } from "@inertiajs/vue3";
 import { trans } from 'laravel-vue-i18n';
 import { Save, SkipBack } from "lucide-vue-next";
-import { onMounted, ref, computed } from "vue";
+import { computed } from "vue";
 
+import BrandUploads from '@/components/BrandUploads.vue';
 import InputError from '@/components/InputError.vue';
 import Button from '@/components/ui/button/Button.vue';
 import Card from "@/components/ui/card/Card.vue";
@@ -12,7 +13,6 @@ import CardTitle from "@/components/ui/card/CardTitle.vue";
 import TextInput from '@/components/ui/input/Input.vue';
 import InputLabel from '@/components/ui/label/Label.vue';
 import SelectDropdown from '@/components/ui/select/SelectDropdown.vue';
-import SelectHorizontal from '@/components/ui/select/SelectHorizontal.vue';
 import SmartSelect from '@/components/ui/select/SmartSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import client from '@/routes/client';
@@ -23,35 +23,36 @@ const props = defineProps({
     timezones: Array,
     units: [Array, Object],
     currencies: Array,
-    visibilityOptions: [Array, Object],
-    discoverableOptions: [Array, Object],
+    dateFormats: { type: Object, default: () => ({}) },
+    timeFormats: { type: Object, default: () => ({}) },
+    logoUrl: { type: String, default: '' },
+    iconUrl: { type: String, default: '' },
 });
 
 const clientForm = useForm({
-    id: null,
-    name: "",
-    contact_name: "",
-    contact_email: "",
-    contact_phone: "",
-    country_code: "CA",
+    name: props.client?.name ?? "",
+    email: props.client?.email ?? "",
+    telephone: props.client?.telephone ?? "",
+    country_code: props.client?.country_code ?? "CA",
     timezone: "America/Toronto",
-    units: "metric",
-    currency: props.currencies?.[0] ?? null,
-    discoverable: "name",
-    visibility: ["name"],
+    units: props.client?.units ?? "metric",
+    date_format: props.client?.date_format ?? "j M Y",
+    time_format: props.client?.time_format ?? "H:i",
+    currency_id: props.client?.currency_id ?? "",
+    background_color: props.client?.background_color ?? "",
+    logo: null,
+    icon: null,
+    remove_logo: false,
+    remove_icon: false,
 });
 
-onMounted(() => {
-    if (props.client) {
-        Object.assign(clientForm, props.client);
-    }
-});
+const colorPicker = computed(() => (/^#[0-9a-fA-F]{6}$/.test(clientForm.background_color) ? clientForm.background_color : "#112233"));
 
 const submitForm = () => updateClient();
-const updateClient = () => clientForm.put(client.update.url());
+const updateClient = () => clientForm.put(client.update.url(), { forceFormData: true });
 
 const cancelClient = () => {
-    router.visit(client.dashboard.url());
+    router.visit(client.show.url());
 };
 
 </script>
@@ -74,21 +75,15 @@ const cancelClient = () => {
                         </div>
 
                         <div class="pt-2 mr-2">
-                            <InputLabel for="contact_name">Contact Name</InputLabel>
-                            <TextInput id="contact_name" v-model="clientForm.contact_name" type="text" class="mt-1 block w-full" required placeholder="Contact Name" autocomplete="false" />
-                            <InputError class="mt-2" :message="clientForm.errors.contact_name" />
+                            <InputLabel for="email">Email</InputLabel>
+                            <TextInput id="email" v-model="clientForm.email" type="email" class="mt-1 block w-full" placeholder="Email" autocomplete="false" />
+                            <InputError class="mt-2" :message="clientForm.errors.email" />
                         </div>
 
                         <div class="pt-2 mr-2">
-                            <InputLabel for="contact_email">Contact Email</InputLabel>
-                            <TextInput id="contact_email" v-model="clientForm.contact_email" type="email" class="mt-1 block w-full" required placeholder="Contact Email" autocomplete="false" />
-                            <InputError class="mt-2" :message="clientForm.errors.contact_email" />
-                        </div>
-
-                        <div class="pt-2 mr-2">
-                            <InputLabel for="contact_phone">Contact Phone</InputLabel>
-                            <TextInput id="contact_phone" v-model="clientForm.contact_phone" type="text" class="mt-1 block w-full" required placeholder="Contact Phone" autocomplete="false" />
-                            <InputError class="mt-2" :message="clientForm.errors.contact_phone" />
+                            <InputLabel for="telephone">Telephone</InputLabel>
+                            <TextInput id="telephone" v-model="clientForm.telephone" type="text" class="mt-1 block w-full" placeholder="Telephone" autocomplete="false" />
+                            <InputError class="mt-2" :message="clientForm.errors.telephone" />
                         </div>
 
                         <div class="pt-2 mr-2">
@@ -112,23 +107,49 @@ const cancelClient = () => {
                         </div>
 
                         <div class="pt-2 mr-2">
-                            <InputLabel for="currency">Currency</InputLabel>
-                            <SelectDropdown id="currency" v-model="clientForm.currency" dataType="list" :data="currencies" class="mt-1 block w-full" placeholder="Currency" />
-                            <InputError class="mt-2" :message="clientForm.errors.currency" />
+                            <InputLabel for="date_format">Report date format</InputLabel>
+                            <SelectDropdown id="date_format" v-model="clientForm.date_format" dataType="assoc" :data="dateFormats" class="mt-1 block w-full" placeholder="Date format" />
+                            <InputError class="mt-2" :message="clientForm.errors.date_format" />
+                        </div>
+
+                        <div class="pt-2 mr-2">
+                            <InputLabel for="time_format">Report time format</InputLabel>
+                            <SelectDropdown id="time_format" v-model="clientForm.time_format" dataType="assoc" :data="timeFormats" class="mt-1 block w-full" placeholder="Time format" />
+                            <p class="text-muted-foreground mt-1 text-xs">Used for the generated date time on this client’s reports.</p>
+                            <InputError class="mt-2" :message="clientForm.errors.time_format" />
+                        </div>
+
+                        <div class="pt-2 mr-2">
+                            <InputLabel for="currency_id">Currency</InputLabel>
+                            <SelectDropdown id="currency_id" v-model="clientForm.currency_id" class="mt-1 block w-full" :data="currencies" allow-empty empty-label="No currency" />
+                            <InputError class="mt-2" :message="clientForm.errors.currency_id" />
                         </div>
                     </Card>
                     <Card class="w-full p-4 mb-4 break-inside-avoid">
-                        <CardTitle class="text-center">Connection Settings</CardTitle>
+                        <CardTitle class="text-center">Branding</CardTitle>
                         <CardContent class="pt-2">
-                            <div class="pt-2">
-                                <InputLabel for="discoverable">Discoverable</InputLabel>
-                                <SelectHorizontal id="discoverable" v-model="clientForm.discoverable" :options="discoverableOptions" class="mt-1 block w-full" placeholder="Discoverable" />
-                                <InputError class="mt-2" :message="clientForm.errors.discoverable" />
-                            </div>
-                            <div v-if="clientForm.discoverable !== 'none'" class="pt-2">
-                                <InputLabel for="visibility">Allow others to search for you by:</InputLabel>
-                                <SelectHorizontal id="visibility" v-model="clientForm.visibility" :options="visibilityOptions" class="mt-1 block w-full" :multiple="true"/>
-                                <InputError class="mt-2" :message="clientForm.errors.visibility" />
+                            <BrandUploads
+                                :logo="clientForm.logo"
+                                :icon="clientForm.icon"
+                                :remove-logo="clientForm.remove_logo"
+                                :remove-icon="clientForm.remove_icon"
+                                :logo-url="logoUrl"
+                                :icon-url="iconUrl"
+                                :logo-error="clientForm.errors.logo"
+                                :icon-error="clientForm.errors.icon"
+                                @update:logo="clientForm.logo = $event"
+                                @update:icon="clientForm.icon = $event"
+                                @update:remove-logo="clientForm.remove_logo = $event"
+                                @update:remove-icon="clientForm.remove_icon = $event"
+                            />
+                            <div class="pt-4">
+                                <InputLabel for="background_color">Color scheme</InputLabel>
+                                <div class="mt-1 flex items-center gap-3">
+                                    <input id="background_color" :value="colorPicker" type="color" class="border-input h-9 w-14 cursor-pointer rounded-md border bg-transparent p-1" @input="clientForm.background_color = $event.target.value" />
+                                    <TextInput v-model="clientForm.background_color" type="text" class="block w-full" placeholder="#112233" />
+                                </div>
+                                <p class="text-muted-foreground mt-1 text-xs">Saved for later use, such as reports.</p>
+                                <InputError class="mt-2" :message="clientForm.errors.background_color" />
                             </div>
                         </CardContent>
                     </Card>

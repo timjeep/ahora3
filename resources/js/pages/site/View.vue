@@ -213,7 +213,7 @@ const goToEdit = () => router.visit(siteRoutes.edit.url([props.site.id]));
                         <Pencil class="mr-1" />Edit
                     </Button>
                     <Button type="button" variant="neutral" @click="goToList">
-                        <SkipBack class="mr-1" />Cancel
+                        <SkipBack class="mr-1" />Back
                     </Button>
                 </div>
             </div>

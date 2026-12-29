@@ -1,116 +1,50 @@
-<template>
-    <AppLayout title="Invite User to Organization">
-        <div class="max-w-2xl mx-auto p-6">
-            <div class="p-6">
-                <h1 class="text-2xl font-bold mb-6">Invite User to Organization</h1>
-
-                <form @submit.prevent="submit" class="space-y-6">
-                    <!-- Email -->
-                    <div>
-                        <InputLabel for="email">Email Address</InputLabel>
-                        <TextInput id="email" v-model="form.email" type="email" class="mt-1 block w-full" required autofocus />
-                        <InputError class="mt-2" :message="form.errors.email" />
-                    </div>
-
-                    <div>
-                        <InputLabel for="invitable_type">Organization Type</InputLabel>
-                        <SelectHorizontal id="invitable_type" v-model="form.invitable_type" :options="invitableTypes" class="mt-1 block w-full" required autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.invitable_type" />
-                    </div>
-                    <!-- Super Role Selection -->
-                    <div v-if="form.invitable_type === 'super'">
-                        <InputLabel for="super_role">Super Role</InputLabel>
-                        <SmartSelect id="super_role" v-model="form.super_role" dataType="model" labelIndex="name" valueIndex="value" :data="superRoles" class="mt-1 block w-full" required placeholder="Super Role" autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.super_role" />
-                    </div>
-                    <!-- Client Selection -->
-                    <div v-if="form.invitable_type === 'client'">
-                        <InputLabel for="client_id">Client</InputLabel>
-                        <SmartSelect id="client_id" v-model="form.client_id" dataType="model" labelIndex="name" :endpoint="adminSelect.client.url()" class="mt-1 block w-full" required placeholder="Client" autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.client_id" />
-                    </div>
-
-                    <!-- Contractor Selection -->
-                    <div v-if="form.invitable_type === 'contractor'">
-                        <InputLabel for="contractor_id">Contractor</InputLabel>
-                        <SmartSelect id="contractor_id" v-model="form.contractor_id" dataType="model" labelIndex="name" :endpoint="adminSelect.contractor.url()" class="mt-1 block w-full" required placeholder="Contractor" autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.contractor_id" />
-                    </div>
-
-                    <!-- Role -->
-                    <div v-if="form.invitable_type !== 'super'">
-                        <InputLabel for="role_id">Role</InputLabel>
-                        <SmartSelect id="role_id" v-model="form.role_id" dataType="model" labelIndex="name" :data="filteredRoles" class="mt-1 block w-full" required placeholder="Role" autocomplete="false" />
-                        <InputError class="mt-2" :message="form.errors.role_id" />
-                    </div>
-
-
-                    <!-- Submit Button -->
-                    <div class="flex items-center justify-end space-x-3">
-                        <Button @click="router.visit(adminUser.list())" variant="cancel">
-                        <SkipBack class="mr-1" />Cancel
-                        </Button>
-                        <Button type="submit" :class="{ 'opacity-25': form.processing }" variant="add" :disabled="form.processing">
-                            <Send class="mr-1" />Send Invitation
-                        </Button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </AppLayout>
-</template>
-
 <script setup>
-import { useForm, router } from '@inertiajs/vue3';
-import { SkipBack, Send } from 'lucide-vue-next';
-import { computed, onMounted } from 'vue';
-
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
-import TextInput from '@/components/ui/input/Input.vue';
-import InputLabel from '@/components/ui/label/Label.vue';
-import SelectHorizontal from '@/components/ui/select/SelectHorizontal.vue';
-import SmartSelect from '@/components/ui/select/SmartSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import invitation from '@/routes/admin/invitation';
-import adminSelect from '@/routes/admin/select';
-import adminUser from '@/routes/admin/user';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const props = defineProps({
-    roles: Array,
-    canCreateSuperAdmin: Boolean,
-    superRoles: Array,
+    name: { type: String, default: '' },
+    roles: { type: Object, default: () => ({}) },
 });
 
 const form = useForm({
     email: '',
-    invitable_type: 'client',
-    client_id: '',
-    contractor_id: '',
     role_id: '',
 });
 
-const invitableTypes = [
-    { label: 'Super', value: 'super' },
-    { label: 'Contractor', value: 'contractor' },
-    { label: 'Client', value: 'client' },
-];
+const roleOptions = computed(() => Object.entries(props.roles).map(([id, label]) => ({ id, label })));
 
-const filteredRoles = computed(() => {
-    if (!form.invitable_type || !props.roles) {
-        return [];
-    }
-    
-    return props.roles.filter(role => {
-        return role.slug && role.slug.startsWith(form.invitable_type);
-    });
-});
-
-onMounted(() => {
-    console.log('props: ', props);
-});
-
-const submit = () => {
-    form.post(invitation.create.url());
-};
+function submit() {
+    form.post('/user/invite');
+}
 </script>
+
+<template>
+    <AppLayout title="Invite user">
+        <Head title="Invite user" />
+        <form class="mx-auto flex max-w-xl flex-col gap-4 p-6" @submit.prevent="submit">
+            <h1 class="text-xl font-semibold">Invite someone to {{ name }}</h1>
+            <div>
+                <Label for="email">Email</Label>
+                <Input id="email" v-model="form.email" type="email" />
+                <p v-if="form.errors.email" class="text-destructive text-sm">{{ form.errors.email }}</p>
+            </div>
+            <div>
+                <Label for="role">Role</Label>
+                <select id="role" v-model="form.role_id" class="border-input bg-background w-full rounded-md border px-3 py-2 text-sm">
+                    <option value="">Select a role</option>
+                    <option v-for="role in roleOptions" :key="role.id" :value="role.id">{{ role.label }}</option>
+                </select>
+                <p v-if="form.errors.role_id" class="text-destructive text-sm">{{ form.errors.role_id }}</p>
+            </div>
+            <div class="flex gap-2">
+                <Button type="button" variant="outline" @click="router.visit('/users')">Back</Button>
+                <Button type="submit" :disabled="form.processing">Send invitation</Button>
+            </div>
+        </form>
+    </AppLayout>
+</template>

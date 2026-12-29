@@ -32,5 +32,10 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="MEDIA_DISK" value="local"/>
+        <env name="MEDIA_PHOTO_DISK" value="s3"/>
+        <env name="MEDIA_REPORT_DISK" value="local"/>
+        <env name="MEDIA_BRAND_DISK" value="local"/>
+        <env name="AWS_BEDROCK_ENABLED" value="false"/>
     </php>
 </phpunit>

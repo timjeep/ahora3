@@ -105,6 +105,8 @@ class UserController extends Controller
             abort(404);
         }
 
+        $user->ensureEditableBy($request->user());
+
         $user->role_id = $user->roleAssignments()->where('roleable_type', get_class($model))->where('roleable_id', $model->id)->first()?->role_id;
         $providers = ['google', 'facebook', 'apple', 'microsoft'];
         $provider_logins = ['email' => ($user->password) ? true : false];
@@ -161,6 +163,8 @@ class UserController extends Controller
         if (! $user) {
             abort(404);
         }
+
+        $user->ensureEditableBy($request->user());
         $model = $request->user()->currentRoleable;
 
         $request->validate([
@@ -186,15 +190,17 @@ class UserController extends Controller
         return redirect()->route('user.list')->with('success', 'User updated successfully');
     }
 
-    public function userDelete(Request $request)
+    public function userDelete(Request $request, string $user_id)
     {
         $request->user()->checkPermission('user.edit');
-        $user = User::find($request->id);
+        $user = User::find($user_id);
         $model = $request->user()->currentRoleable;
 
         if (! $user) {
             abort(404);
         }
+
+        $user->ensureEditableBy($request->user());
         $user->roleAssignments()->where('roleable_type', get_class($model))->where('roleable_id', $model->id)->delete();
         $user->delete();
 
@@ -205,6 +211,7 @@ class UserController extends Controller
     {
         $request->user()->checkPermission('user.edit');
         $user = User::findOrFail($user_id);
+        $user->ensureEditableBy($request->user());
 
         // Send password reset notification to the authenticated user
         $user->sendPasswordResetNotification(

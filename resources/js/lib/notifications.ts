@@ -23,6 +23,11 @@ export const resolveNotificationUrl = (notification: NotificationLike): string |
         return webUrl;
     }
 
+    const directUrl = (notification?.notification?.data as { url?: string } | undefined)?.url;
+    if (directUrl) {
+        return directUrl;
+    }
+
     const target = notification?.notification?.data?.target;
     if (!target?.type) {
         return null;

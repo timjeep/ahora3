@@ -75,7 +75,7 @@ const deleteRau = () => {
                     </Button>
                     <Button class="mr-2" type="button" variant="neutral" as-child>
                         <Link :href="isEdit ? rauRoutes.view.url([site.id, microwave.id, rau.id]) : microwaveRoutes.view.url([site.id, microwave.id])">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ isEdit ? 'Cancel' : 'Back' }}
                         </Link>
                     </Button>
                     <Button v-if="isEdit" type="button" variant="destructive" @click="showConfirmDelete = true">

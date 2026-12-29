@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBrandImages;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Client extends Model
 {
-    use HasUuids, SoftDeletes;
+    use HasBrandImages, HasUuids, SoftDeletes;
 
     public $incrementing = false;
 
@@ -24,8 +26,13 @@ class Client extends Model
         'billing_address_id',
         'shipping_address_id',
         'logo',
+        'favicon',
+        'background_color',
         'logo_legacy_media_id',
         'units',
+        'date_format',
+        'time_format',
+        'report_format_id',
     ];
 
     public function billingAddress()
@@ -48,6 +55,11 @@ class Client extends Model
         return $this->belongsTo(Country::class, 'country_code', 'code');
     }
 
+    public function reportFormat()
+    {
+        return $this->belongsTo(ReportFormat::class);
+    }
+
     public function sites()
     {
         return $this->belongsToMany(Site::class, 'client_site')->withPivot('owner');
@@ -56,6 +68,16 @@ class Client extends Model
     public function contractors()
     {
         return $this->belongsToMany(Contractor::class, 'contractor_client')->withTimestamps();
+    }
+
+    public function fieldJobs(): Builder
+    {
+        $siteIds = $this->sites()->pluck('sites.id');
+
+        return FieldJob::query()->where(function (Builder $query) use ($siteIds): void {
+            $query->where('client_id', $this->id)
+                ->orWhereIn('site_id', $siteIds);
+        });
     }
 
     public function users()

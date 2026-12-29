@@ -36,6 +36,13 @@
     "dependencies": {
         "@inertiajs/vite": "^3.0.0",
         "@inertiajs/vue3": "^3.0.0",
+        "@laravel/passkeys": "^0.4.2",
+        "@tiptap/extension-table": "^3.35.1",
+        "@tiptap/extension-text-align": "^3.35.1",
+        "@tiptap/extension-text-style": "^3.35.1",
+        "@tiptap/pm": "^3.35.1",
+        "@tiptap/starter-kit": "^3.35.1",
+        "@tiptap/vue-3": "^3.35.1",
         "@vueuse/core": "^12.8.2",
         "axios": "^1.16.0",
         "class-variance-authority": "^0.7.1",

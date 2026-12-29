@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Contractor;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -108,29 +107,5 @@ class UiModeController extends Controller
         Log::info('UiModeController::setUiMode - Redirecting to '.$mode.'.dashboard');
 
         return redirect()->route($mode.'.dashboard');
-    }
-
-    public function unitsUpdate(Request $request): RedirectResponse
-    {
-        $request->user()->units = $request->units;
-        $request->user()->save();
-
-        return to_route('appearance.edit');
-    }
-
-    public function languageUpdate(Request $request): RedirectResponse
-    {
-        $request->user()->locale = $request->locale;
-        $request->user()->save();
-
-        return to_route('appearance.edit');
-    }
-
-    public function cookiesUpdate(Request $request): RedirectResponse
-    {
-        $request->user()->cookies = $request->boolean('cookies');
-        $request->user()->save();
-
-        return to_route('appearance.edit');
     }
 }

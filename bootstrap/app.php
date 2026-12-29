@@ -3,6 +3,7 @@
 use App\Http\Middleware\DisabledUser;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ResolveContractorHost;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UserRoles;
 use Illuminate\Foundation\Application;
@@ -17,9 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'cookies_accepted']);
 
         $middleware->web(append: [
+            ResolveContractorHost::class,
             DisabledUser::class,
             UserRoles::class,
             SetLocale::class,

@@ -15,6 +15,12 @@ import { mode as uiModeRoute } from '@/routes/ui';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { isSuperAdmin } from '@/utils/permissions';
+import { wTrans } from 'laravel-vue-i18n';
+
+const settingsLabel = wTrans('nav.settings');
+const organizationLabel = wTrans('nav.organization');
+const adminLabel = wTrans('nav.admin');
+const logoutLabel = wTrans('nav.logout');
 
 type Props = {
     user: User;
@@ -71,14 +77,14 @@ defineProps<Props>();
         <DropdownMenuItem :as-child="true">
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />
-                Settings
+                {{ settingsLabel }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <template v-if="menuRoles.length > 1 || (isSuperAdmin() && menuRoles.length > 0)">
         <DropdownMenuSeparator />
         <DropdownMenuLabel class="px-2 py-1.5 text-xs text-muted-foreground">
-            Organization
+            {{ organizationLabel }}
         </DropdownMenuLabel>
         <DropdownMenuGroup>
             <DropdownMenuItem
@@ -96,7 +102,7 @@ defineProps<Props>();
                 @click="setUiMode('admin')"
             >
                 <Shield class="mr-2 h-4 w-4" />
-                Admin
+                {{ adminLabel }}
             </DropdownMenuItem>
         </DropdownMenuGroup>
     </template>
@@ -110,7 +116,7 @@ defineProps<Props>();
             data-test="logout-button"
         >
             <LogOut class="mr-2 h-4 w-4" />
-            Log out
+            {{ logoutLabel }}
         </Link>
     </DropdownMenuItem>
 </template>

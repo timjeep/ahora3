@@ -31,7 +31,7 @@
                     </div>
 
                     <!-- Contractor Selection -->
-                    <div v-if="form.invitable_type === 'contractor'">
+                    <div v-if="form.invitable_type === 'contractor' || form.invitable_type === 'super'">
                         <InputLabel for="contractor_id">Contractor</InputLabel>
                         <SmartSelect id="contractor_id" v-model="form.contractor_id" dataType="model" labelIndex="name" :endpoint="adminSelect.contractor.url()" class="mt-1 block w-full" required placeholder="Contractor" autocomplete="false" />
                         <InputError class="mt-2" :message="form.errors.contractor_id" />
@@ -48,7 +48,7 @@
                     <!-- Submit Button -->
                     <div class="flex items-center justify-end space-x-3">
                         <Button @click="router.visit(adminUser.list())" variant="cancel">
-                        <SkipBack class="mr-1" />Cancel
+                        <SkipBack class="mr-1" />Back
                         </Button>
                         <Button type="submit" :class="{ 'opacity-25': form.processing }" variant="add" :disabled="form.processing">
                             <Send class="mr-1" />Send Invitation

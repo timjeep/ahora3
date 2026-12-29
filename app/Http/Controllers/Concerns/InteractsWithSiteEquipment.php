@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\Antenna;
 use App\Models\Client;
 use App\Models\ClientSite;
 use App\Models\Contractor;
@@ -32,6 +33,24 @@ trait InteractsWithSiteEquipment
         }
 
         return $site;
+    }
+
+    protected function findAntennaForUser(Request $request, string $siteId, string $antennaId, string $permission): Antenna
+    {
+        $siteModel = $this->findSiteForUser($request, $siteId, $permission);
+        $clientId = $this->equipmentClientId($request, $siteModel);
+
+        $antenna = Antenna::query()
+            ->where('site_id', $siteModel->id)
+            ->where('client_id', $clientId)
+            ->with('site')
+            ->find($antennaId);
+
+        if (! $antenna) {
+            abort(404);
+        }
+
+        return $antenna;
     }
 
     protected function siteOwnerClientId(Site $site): string

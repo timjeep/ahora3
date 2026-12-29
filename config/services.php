@@ -92,6 +92,7 @@ return [
 
     'aws' => [
         'bedrock' => [
+            'enabled' => filter_var(env('AWS_BEDROCK_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
             'region' => env('AWS_BEDROCK_REGION', env('AWS_DEFAULT_REGION', 'ca-central-1')),
             /*
              * Bedrock model or inference profile id, e.g. Nova Lite (must match your region — see AWS Bedrock docs):

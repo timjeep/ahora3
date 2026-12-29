@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 import AuthCardLayout from '@/layouts/auth/AuthCardLayout.vue';
 import InputError from '@/components/InputError.vue';
@@ -16,14 +17,17 @@ const props = defineProps<{
 }>();
 
 const inputEmail = ref(props.email);
+const pageTitle = wTrans('auth.reset_password');
+const title = wTrans('auth.reset_password_title');
+const description = wTrans('auth.reset_password_description');
+const emailLabel = wTrans('auth.email');
+const passwordLabel = wTrans('auth.password_label');
+const confirmPassword = wTrans('auth.confirm_password');
 </script>
 
 <template>
-    <Head title="Reset password" />
-    <AuthCardLayout
-        title="Reset password"
-        description="Please enter your new password below"
-    >
+    <Head :title="pageTitle" />
+    <AuthCardLayout :title="title" :description="description">
 
     <Form
         v-bind="update.form()"
@@ -33,7 +37,7 @@ const inputEmail = ref(props.email);
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{{ emailLabel }}</Label>
                 <Input
                     id="email"
                     type="email"
@@ -47,26 +51,26 @@ const inputEmail = ref(props.email);
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{{ passwordLabel }}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     autocomplete="new-password"
                     class="mt-1 block w-full"
                     autofocus
-                    placeholder="Password"
+                    :placeholder="passwordLabel"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation"> Confirm password </Label>
+                <Label for="password_confirmation">{{ confirmPassword }}</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
                     autocomplete="new-password"
                     class="mt-1 block w-full"
-                    placeholder="Confirm password"
+                    :placeholder="confirmPassword"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
@@ -78,7 +82,7 @@ const inputEmail = ref(props.email);
                 data-test="reset-password-button"
             >
                 <Spinner v-if="processing" />
-                Reset password
+                {{ pageTitle }}
             </Button>
         </div>
     </Form>

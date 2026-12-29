@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Client;
 use App\Models\Contractor;
 use App\Models\Site;
 use Illuminate\Foundation\Http\FormRequest;

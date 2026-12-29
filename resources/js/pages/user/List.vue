@@ -42,15 +42,25 @@
                                 labelIndex="name"
                             />
                         </div>
-                        <Button 
-                            @click="toggleSortOrder" 
-                            variant="outline" 
-                            size="sm"
-                            :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
-                            class="h-10"
-                        >
-                            <span class="text-xl font-bold"><MoveUp v-if="filterForm.sortOrder === 'asc'" /><MoveDown v-else /></span>
-                        </Button>
+                        <div>
+                            <Label class="block mb-1">Dir</Label>
+                            <Button
+                                type="button"
+                                @click="toggleSortOrder"
+                                variant="outline"
+                                :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
+                                class="h-9"
+                            >
+                                <MoveUp v-if="filterForm.sortOrder === 'asc'" />
+                                <MoveDown v-else />
+                            </Button>
+                        </div>
+                        <div>
+                            <Label class="block mb-1">Clr</Label>
+                            <Button type="button" variant="outline" class="h-9" title="Clear filters" @click="clearFilters">
+                                <FunnelX />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Card>
@@ -90,6 +100,8 @@
                                     <div class="flex items-center space-x-2">
                                         <span class="font-medium">Name:</span>
                                         <span>{{ item.name || 'Not Set' }}</span>
+                                        <span v-if="item.super_role === 'super-admin'" class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-200">Super admin</span>
+                                        <span v-if="item.disabled_at" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Disabled</span>
                                     </div>
                                     <div class="flex items-center space-x-2">
                                         <span class="font-medium">Email:</span>
@@ -150,7 +162,7 @@
 
 <script setup lang="ts">
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
-import { CirclePlus, User, Send, MoveUp, MoveDown } from "lucide-vue-next";
+import { CirclePlus, User, Send, MoveUp, MoveDown, FunnelX } from "lucide-vue-next";
 import { ref, onMounted, watch, computed } from 'vue';
 
 import DataDisplay from '@/components/DataDisplay.vue';
@@ -168,6 +180,8 @@ import type { User as UserType } from '@/types';
 
 // Extend User type for the list items
 interface UserListItem extends UserType {
+    super_role?: string | null;
+    disabled_at?: string | null;
     roles?: Array<{ name: string }>;
     lastlogin_at?: string | null;
 }
@@ -236,8 +250,15 @@ const handlePageChange = (pageNum: number) => {
 };
 
 // Handle item click
+const viewerIsSuperAdmin = computed(() => page.props.auth?.user?.super_role === 'super-admin');
+
+const canEditUser = (item: UserListItem) => item.super_role !== 'super-admin' || viewerIsSuperAdmin.value;
+
 const handleItemClick = (item: UserListItem) => {
-    // Navigate to edit page
+    if (!canEditUser(item)) {
+        return;
+    }
+
     router.visit(userRoutes.edit.url([item.id]));
 };
 
@@ -262,6 +283,10 @@ const toggleSortOrder = () => {
     loadUsers();
 };
 
+const clearFilters = () => {
+    filterForm.name = '';
+};
+
 // Add user function
 const addUser = () => {
     router.visit(userRoutes.new.url());
@@ -274,6 +299,10 @@ const inviteUser = () => {
 
 // Edit user function
 const editUser = (item: UserListItem) => {
+    if (!canEditUser(item)) {
+        return;
+    }
+
     router.visit(userRoutes.edit.url([item.id]));
 };
 

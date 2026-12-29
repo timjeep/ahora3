@@ -9,15 +9,20 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next)
     {
-        // Priority: URL param > User DB > Session > App default
-        $locale = $request->query('lang')
-            ?? ($request->user()?->locale ?? null)
-            ?? $request->session()->get('locale')
-            ?? config('app.locale');
+        $supported = config('app.supported_locales', ['en']);
+        $candidates = [
+            $request->query('lang'),
+            $request->user()?->locale,
+            $request->session()->get('locale'),
+            config('app.locale'),
+        ];
+
+        $locale = collect($candidates)->first(
+            fn (mixed $candidate): bool => is_string($candidate) && in_array($candidate, $supported, true),
+        );
 
         if (is_string($locale)) {
             app()->setLocale($locale);
-            // Always store the resolved locale into session so it persists across navigations
             $request->session()->put('locale', $locale);
         }
 

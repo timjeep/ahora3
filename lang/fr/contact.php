@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Nous contacter',
+    'intro' => 'Envoyez un message et nous vous répondrons.',
+    'name' => 'Nom',
+    'email' => 'E-mail',
+    'subject' => 'Sujet',
+    'details' => 'Message',
+    'submit' => 'Envoyer',
+    'sent' => 'Merci. Votre message a été envoyé.',
+    'sending_as' => 'Envoi en tant que :name (:email).',
+    'notice_before' => 'Ce site est protégé par reCAPTCHA et les',
+    'notice_and' => 'et les',
+    'notice_after' => 'de Google s\'appliquent.',
+    'privacy' => 'Règles de confidentialité',
+    'terms' => 'Conditions d\'utilisation',
+    'unavailable' => 'Le formulaire de contact n\'est pas disponible pour le moment.',
+    'name_required' => 'Indiquez votre nom.',
+    'email_required' => 'Indiquez votre e-mail.',
+    'email_invalid' => 'Indiquez un e-mail valide.',
+    'subject_required' => 'Indiquez un sujet.',
+    'details_required' => 'Indiquez un message.',
+    'recaptcha_failed' => 'La vérification reCAPTCHA a échoué.',
+];

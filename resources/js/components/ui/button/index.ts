@@ -24,7 +24,7 @@ export const buttonVariants = cva(
           add: 'bg-green-600 text-secondary-foreground shadow-sm hover:bg-green-600/90',
           save: 'bg-green-600 text-secondary-foreground shadow-sm hover:bg-green-600/90',
           delete: 'bg-red-600 text-secondary-foreground shadow-sm hover:bg-red-600/90',
-          cancel: 'bg-gray-500 text-secondary-foreground shadow-sm hover:bg-gray-500/90',
+          cancel: 'bg-yellow-400 text-gray-900 shadow-sm hover:bg-yellow-500',
           magic: 'bg-purple-600 text-secondary-foreground shadow-sm hover:bg-purple-600/90',
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",

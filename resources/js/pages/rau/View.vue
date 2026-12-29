@@ -58,7 +58,7 @@ const display = (value) => {
                     </Button>
                     <Button type="button" variant="neutral" as-child>
                         <Link :href="microwaveRoutes.view.url([site.id, microwave.id])">
-                            <SkipBack class="mr-1" />Back to microwave
+                            <SkipBack class="mr-1" />Back
                         </Link>
                     </Button>
                 </div>

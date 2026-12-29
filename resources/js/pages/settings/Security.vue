@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
 import { ShieldCheck } from 'lucide-vue-next';
 import { onUnmounted, ref } from 'vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ManagePasskeys from '@/components/ManagePasskeys.vue';
+import type { Props as ManagePasskeysProps } from '@/components/ManagePasskeys.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
@@ -18,23 +21,40 @@ type Props = {
     canManageTwoFactor?: boolean;
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
-};
+} & ManagePasskeysProps;
 
 withDefaults(defineProps<Props>(), {
     canManageTwoFactor: false,
     requiresConfirmation: false,
     twoFactorEnabled: false,
+    canManagePasskeys: false,
+    passkeys: () => [],
 });
 
+const title = wTrans('settings.security_title');
+const updatePassword = wTrans('settings.update_password');
+const updatePasswordDescription = wTrans('settings.update_password_description');
+const currentPassword = wTrans('settings.current_password');
+const newPassword = wTrans('settings.new_password');
+const confirmPassword = wTrans('settings.confirm_password');
+const savePassword = wTrans('settings.save_password');
+const twoFactor = wTrans('settings.two_factor');
+const twoFactorDescription = wTrans('settings.two_factor_description');
+const twoFactorEnableHelp = wTrans('settings.two_factor_enable_help');
+const continueSetup = wTrans('settings.continue_setup');
+const enableTwoFactor = wTrans('settings.enable_2fa');
+const twoFactorEnabledHelp = wTrans('settings.two_factor_enabled_help');
+const disableTwoFactor = wTrans('settings.disable_2fa');
+
 defineOptions({
-    layout: {
+    layout: () => ({
         breadcrumbs: [
             {
-                title: 'Security settings',
+                title: wTrans('settings.security_title').value,
                 href: edit(),
             },
         ],
-    },
+    }),
 });
 
 const { hasSetupData, clearTwoFactorAuthData } = useTwoFactorAuth();
@@ -44,15 +64,15 @@ onUnmounted(() => clearTwoFactorAuthData());
 </script>
 
 <template>
-    <Head title="Security settings" />
+    <Head :title="title" />
 
-    <h1 class="sr-only">Security settings</h1>
+    <h1 class="sr-only">{{ title }}</h1>
 
     <div class="space-y-6">
         <Heading
             variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
+            :title="updatePassword"
+            :description="updatePasswordDescription"
         />
 
         <Form
@@ -70,37 +90,37 @@ onUnmounted(() => clearTwoFactorAuthData());
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">{{ currentPassword }}</Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
                     class="mt-1 block w-full"
                     autocomplete="current-password"
-                    placeholder="Current password"
+                    :placeholder="currentPassword"
                 />
                 <InputError :message="errors.current_password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">New password</Label>
+                <Label for="password">{{ newPassword }}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     class="mt-1 block w-full"
                     autocomplete="new-password"
-                    placeholder="New password"
+                    :placeholder="newPassword"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">{{ confirmPassword }}</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
                     class="mt-1 block w-full"
                     autocomplete="new-password"
-                    placeholder="Confirm password"
+                    :placeholder="confirmPassword"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
@@ -110,17 +130,22 @@ onUnmounted(() => clearTwoFactorAuthData());
                     :disabled="processing"
                     data-test="update-password-button"
                 >
-                    Save password
+                    {{ savePassword }}
                 </Button>
             </div>
         </Form>
     </div>
 
+    <ManagePasskeys
+        :canManagePasskeys="canManagePasskeys"
+        :passkeys="passkeys"
+    />
+
     <div v-if="canManageTwoFactor" class="space-y-6">
         <Heading
             variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
+            :title="twoFactor"
+            :description="twoFactorDescription"
         />
 
         <div
@@ -128,14 +153,12 @@ onUnmounted(() => clearTwoFactorAuthData());
             class="flex flex-col items-start justify-start space-y-4"
         >
             <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+                {{ twoFactorEnableHelp }}
             </p>
 
             <div>
                 <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
+                    <ShieldCheck />{{ continueSetup }}
                 </Button>
                 <Form
                     v-else
@@ -144,7 +167,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                     #default="{ processing }"
                 >
                     <Button type="submit" :disabled="processing">
-                        Enable 2FA
+                        {{ enableTwoFactor }}
                     </Button>
                 </Form>
             </div>
@@ -152,9 +175,7 @@ onUnmounted(() => clearTwoFactorAuthData());
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
             <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
+                {{ twoFactorEnabledHelp }}
             </p>
 
             <div class="relative inline">
@@ -164,7 +185,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                         type="submit"
                         :disabled="processing"
                     >
-                        Disable 2FA
+                        {{ disableTwoFactor }}
                     </Button>
                 </Form>
             </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
-import { computed, ref, watchEffect } from 'vue';
+import { Form, Head } from '@inertiajs/vue3';
+import { wTrans } from 'laravel-vue-i18n';
+import { computed, ref } from 'vue';
 import AuthCardLayout from '@/layouts/auth/AuthCardLayout.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -11,50 +12,34 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { store } from '@/routes/two-factor/login';
-import type { TwoFactorConfigContent } from '@/types';
 
-const authConfigContent = computed<TwoFactorConfigContent>(() => {
-    if (showRecoveryInput.value) {
-        return {
-            title: 'Recovery code',
-            description:
-                'Please confirm access to your account by entering one of your emergency recovery codes.',
-            buttonText: 'login using an authentication code',
-        };
-    }
+const showRecoveryInput = ref(false);
+const code = ref('');
 
-    return {
-        title: 'Authentication code',
-        description:
-            'Enter the authentication code provided by your authenticator application.',
-        buttonText: 'login using a recovery code',
-    };
-});
+const pageTitle = wTrans('auth.two_factor_title');
+const codeDescription = wTrans('auth.two_factor_description');
+const recoveryTitle = wTrans('auth.recovery_code_title');
+const recoveryDescription = wTrans('auth.recovery_code_description');
+const continueLabel = wTrans('auth.continue');
+const orYouCan = wTrans('auth.or_you_can');
+const useAuthenticationCode = wTrans('auth.login_using_authentication_code');
+const useRecoveryCode = wTrans('auth.login_using_recovery_code');
+const recoveryPlaceholder = wTrans('auth.enter_recovery_code');
 
-watchEffect(() => {
-    setLayoutProps({
-        title: authConfigContent.value.title,
-        description: authConfigContent.value.description,
-    });
-});
-
-const showRecoveryInput = ref<boolean>(false);
+const title = computed(() => (showRecoveryInput.value ? recoveryTitle.value : pageTitle.value));
+const description = computed(() => (showRecoveryInput.value ? recoveryDescription.value : codeDescription.value));
+const toggleLabel = computed(() => (showRecoveryInput.value ? useAuthenticationCode.value : useRecoveryCode.value));
 
 const toggleRecoveryMode = (clearErrors: () => void): void => {
     showRecoveryInput.value = !showRecoveryInput.value;
     clearErrors();
     code.value = '';
 };
-
-const code = ref<string>('');
 </script>
 
 <template>
-    <AuthCardLayout
-        title="Two-factor authentication"
-        description="Enter the authentication code provided by your authenticator application."
-    >
-    <Head title="Two-factor authentication" />
+    <AuthCardLayout :title="title" :description="description">
+    <Head :title="pageTitle" />
 
     <div class="space-y-6">
         <template v-if="!showRecoveryInput">
@@ -88,17 +73,15 @@ const code = ref<string>('');
                     </div>
                     <InputError :message="errors.code" />
                 </div>
-                <Button type="submit" class="w-full" :disabled="processing"
-                    >Continue</Button
-                >
+                <Button type="submit" class="w-full" :disabled="processing">{{ continueLabel }}</Button>
                 <div class="text-center text-sm text-muted-foreground">
-                    <span>or you can </span>
+                    <span>{{ orYouCan }} </span>
                     <button
                         type="button"
                         class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
-                        {{ authConfigContent.buttonText }}
+                        {{ toggleLabel }}
                     </button>
                 </div>
             </Form>
@@ -114,23 +97,21 @@ const code = ref<string>('');
                 <Input
                     name="recovery_code"
                     type="text"
-                    placeholder="Enter recovery code"
+                    :placeholder="recoveryPlaceholder"
                     :autofocus="showRecoveryInput"
                     required
                 />
                 <InputError :message="errors.recovery_code" />
-                <Button type="submit" class="w-full" :disabled="processing"
-                    >Continue</Button
-                >
+                <Button type="submit" class="w-full" :disabled="processing">{{ continueLabel }}</Button>
 
                 <div class="text-center text-sm text-muted-foreground">
-                    <span>or you can </span>
+                    <span>{{ orYouCan }} </span>
                     <button
                         type="button"
                         class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
-                        {{ authConfigContent.buttonText }}
+                        {{ toggleLabel }}
                     </button>
                 </div>
             </Form>

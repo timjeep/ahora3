@@ -1,10 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import BrandTheme from '@/components/BrandTheme.vue';
 import { home } from '@/routes';
 
+interface Brand {
+    name?: string;
+    logo?: string | null;
+    background_color?: string | null;
+}
+
 const page = usePage();
-const name = page.props.name;
+const brand = computed(() => page.props.brand as Brand | null);
+const name = computed(() => brand.value?.name || page.props.name);
 
 defineProps<{
     title?: string;
@@ -15,7 +24,9 @@ defineProps<{
 <template>
     <div
         class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0"
+        :style="brand?.background_color ? { backgroundColor: 'var(--brand-background)' } : undefined"
     >
+        <BrandTheme />
         <div
             class="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r"
         >
@@ -24,7 +35,8 @@ defineProps<{
                 :href="home()"
                 class="relative z-20 flex items-center text-lg font-medium"
             >
-                <AppLogoIcon class="mr-2 size-8 fill-current text-white" />
+                <img v-if="brand?.logo" :src="brand.logo" :alt="name" class="mr-2 size-8 object-contain" />
+                <AppLogoIcon v-else class="mr-2 size-8 fill-current text-white" />
                 {{ name }}
             </Link>
         </div>

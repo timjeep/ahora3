@@ -42,15 +42,25 @@
                                 labelIndex="name"
                             />
                         </div>
-                        <Button 
-                            @click="toggleSortOrder" 
-                            variant="outline" 
-                            size="sm"
-                            :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
-                            class="h-10"
-                        >
-                            <span class="text-xl font-bold"><MoveUp v-if="filterForm.sortOrder === 'asc'" /><MoveDown v-else /></span>
-                        </Button>
+                        <div>
+                            <Label class="block mb-1">Dir</Label>
+                            <Button
+                                type="button"
+                                @click="toggleSortOrder"
+                                variant="outline"
+                                :title="filterForm.sortOrder === 'asc' ? 'Ascending' : 'Descending'"
+                                class="h-9"
+                            >
+                                <MoveUp v-if="filterForm.sortOrder === 'asc'" />
+                                <MoveDown v-else />
+                            </Button>
+                        </div>
+                        <div>
+                            <Label class="block mb-1">Clr</Label>
+                            <Button type="button" variant="outline" class="h-9" title="Clear filters" @click="clearFilters">
+                                <FunnelX />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Card>
@@ -90,6 +100,13 @@
                                     <div class="flex items-center space-x-2">
                                         <span class="font-medium">Name:</span>
                                         <span>{{ item.name || 'Not Set' }}</span>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1 pt-1">
+                                        <span v-if="item.deleted_at" class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/40 dark:text-red-200">Deleted</span>
+                                        <span v-if="item.disabled_at" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Disabled</span>
+                                        <span v-if="item.super_role === 'super-admin'" class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-200">Super admin</span>
+                                        <span v-if="item.email && !item.email_verified_at" class="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">Unverified</span>
+                                        <span v-if="!item.email" class="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">Personal data removed</span>
                                     </div>
                                     <div class="flex items-center space-x-2">
                                         <span class="font-medium">Email:</span>
@@ -141,6 +158,13 @@
                                 <span class="truncate" :title="item.email || 'Unknown'">{{ item.email || 'Unknown' }}</span>
                             </div>
                         </div>
+                        <div class="mt-2 flex flex-wrap justify-center gap-1">
+                            <span v-if="item.deleted_at" class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/40 dark:text-red-200">Deleted</span>
+                            <span v-if="item.disabled_at" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Disabled</span>
+                            <span v-if="item.super_role === 'super-admin'" class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-200">Super admin</span>
+                            <span v-if="item.email && !item.email_verified_at" class="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">Unverified</span>
+                            <span v-if="!item.email" class="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">Personal data removed</span>
+                        </div>
                      </div>
                 </template>
             </DataDisplay>
@@ -150,7 +174,7 @@
 
 <script setup lang="ts">
 import { router, useForm, usePage, Head } from '@inertiajs/vue3';
-import { CirclePlus, User, Send, MoveUp, MoveDown } from "lucide-vue-next";
+import { CirclePlus, User, Send, MoveUp, MoveDown, FunnelX } from "lucide-vue-next";
 import { ref, onMounted, watch, computed } from 'vue';
 
 import DataDisplay from '@/components/DataDisplay.vue';
@@ -170,6 +194,10 @@ import type { User as UserType } from '@/types';
 interface UserListItem extends UserType {
     roles?: Array<{ name: string }>;
     lastlogin_at?: string | null;
+    deleted_at?: string | null;
+    disabled_at?: string | null;
+    super_role?: string | null;
+    email_verified_at?: string | null;
 }
 
 // Type for DataDisplay component instance
@@ -260,6 +288,10 @@ const handleRefresh = () => {
 const toggleSortOrder = () => {
     filterForm.sortOrder = filterForm.sortOrder === 'asc' ? 'desc' : 'asc';
     loadUsers();
+};
+
+const clearFilters = () => {
+    filterForm.name = '';
 };
 
 // Add user function

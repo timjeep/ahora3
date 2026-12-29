@@ -1,6 +1,6 @@
 <script setup>
 import { useForm, usePage, router, Head } from "@inertiajs/vue3";
-import { Save, Trash2, SkipBack, Plus, X, Mail, CheckCircle2, XCircle, ShieldUser, ShieldOff, ArchiveRestore } from "lucide-vue-next";
+import { Save, Trash2, SkipBack, Plus, X, Mail, CheckCircle2, XCircle, ShieldUser, ShieldOff, ArchiveRestore, Eraser } from "lucide-vue-next";
 import { onMounted, ref, computed } from "vue";
 
 import DeleteModal from "@/components/DeleteModal.vue";
@@ -200,11 +200,18 @@ const getContractorQualificationLabel = (contractorAssociation) => {
 };
 
 const showConfirmDelete = ref(false);
+const showConfirmErase = ref(false);
 function openConfirmDelete() {
     showConfirmDelete.value = true;
 }
 function closeConfirmDelete() {
     showConfirmDelete.value = false;
+}
+function openConfirmErase() {
+    showConfirmErase.value = true;
+}
+function closeConfirmErase() {
+    showConfirmErase.value = false;
 }
 
 // Send reset password email
@@ -223,7 +230,7 @@ const sendResetPasswordEmail = () => {
     });
 };
 const restoreUser = () => router.post(adminUser.restore.url([props.user.id]));
-const forceDeleteUser = () => router.delete(adminUser.forceDelete.url([props.user.id]));
+const erasePersonalInformation = () => router.post(adminUser.erasePersonalInformation.url([props.user.id]));
 </script>
 
 <template>
@@ -477,7 +484,7 @@ const forceDeleteUser = () => router.delete(adminUser.forceDelete.url([props.use
                             <span v-else>Create</span>
                         </Button>
                         <Button class="mr-2" type="button" variant="neutral" @click="cancelUser()">
-                            <SkipBack class="mr-1" />Cancel
+                            <SkipBack class="mr-1" />{{ userForm.id ? 'Cancel' : 'Back' }}
                         </Button>
                         <Button v-if="user && !user.deleted_at" type="button" variant="destructive" @click="openConfirmDelete">
                             <Trash2 class="mr-1" />Delete
@@ -485,8 +492,8 @@ const forceDeleteUser = () => router.delete(adminUser.forceDelete.url([props.use
                         <Button v-if="user && user.deleted_at" type="button" variant="success" @click="restoreUser()" class="mr-2">
                             <ArchiveRestore class="mr-1" />Restore
                         </Button>
-                        <Button v-if="user && user.deleted_at" type="button" variant="destructive" @click="forceDeleteUser()">
-                            <Trash2 class="mr-1" />Force Delete
+                        <Button v-if="user && user.deleted_at" type="button" variant="destructive" @click="openConfirmErase">
+                            <Eraser class="mr-1" />Delete personal data
                         </Button>
                     </div>
                 </div>
@@ -494,4 +501,15 @@ const forceDeleteUser = () => router.delete(adminUser.forceDelete.url([props.use
         </div>
     </AppLayout>
     <DeleteModal :show="showConfirmDelete" item_type="user" :item_id="user?.id" :name="user?.name" @delete="deleteUser" @close="closeConfirmDelete" />
+    <DeleteModal
+        :show="showConfirmErase"
+        item_type="personal data"
+        :item_id="user?.id"
+        :name="user?.name"
+        confirm-text="This removes the name, email, password, and other personal information. The account stays deleted."
+        cancel-text="Cancel"
+        delete-text="Delete personal data"
+        @delete="erasePersonalInformation"
+        @close="closeConfirmErase"
+    />
 </template>
